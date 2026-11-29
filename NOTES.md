@@ -80,7 +80,7 @@ marked `adv:1` hide behind a "More settings" fold.
 `localStorage['remixer.cfg']`. The full set of keys the app writes:
 `remixer.cfg`, `remixer.layout3`, `remixer.layout2` (legacy, migrated),
 `remixer.v`, `remixer.font`, `remixer.viewer`, `remixer.mix`, `remixer.vlock`,
-`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`, `remixer.plAuto`, `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`,
+`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`, `remixer.plAuto`, `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`, `remixer.tbOrder`, `remixer.sets`, `remixer.plTempo`, `remixer.plSetBpm`,
 `remixer.dnbAdded` (one-time flag: puts the drum & bass module on an old
 saved layout once; removing the module afterwards keeps it removed).
 
@@ -185,6 +185,30 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- saved sets. Each playlist item keeps `cfg` (trimA/B,
+  selOn, bpm, off, speed) captured on leaving the song (`songCapture`) and put
+  back on load (`songRestore`), plus optional pinned effects `fx` (✦). Tempo:
+  `PL.tempo` 'song' (each song's own speed) or 'set' (`PL.setBpm`, speed =
+  setBpm/bpm). Crossfade passes the next song's trim start and speed to the
+  engine (`nload{start,rate}`; promote keeps that speed). A set = songs (file
+  names + cfg + fx), order, current, tempo, fade options, effect settings
+  (`fxSnap` — skips viewer/wave/tempo looks), layout and locks (`lockSnap` /
+  `lockApply`). Stored in `remixer.sets`; Export/Import `.remixset.json`.
+  Opening asks for the songs (matched by file name); unmatched ones stay as
+  missing rows (skipped) with Find missing…; extra picks go on the end.
+- Rainbow is now driven by script (the CSS version froze
+  when Windows animations are off: `prefers-reduced-motion`). More vivid:
+  `::after` colour layer at .8, `::before` overlay layer with a per-window
+  beat flash (windows flash on different beats of the bar) and a glint that
+  sweeps every 2 bars. Lit pads (`.pad.on`) and drum step lights sit above
+  the wash with their own cycling colours. Also tints `#mpop` menus.
+  Fish: columns drawn one per pixel (`x0+k`) — the old spacing (L/(L-1) px)
+  left see-through vertical lines in 14 of 16 test fish, now 0; glow gets
+  scanlines (every other row darker), body drawn on top stays crisp.
+  Taskbar: Playlist button removed from the menu (taskbar only, `plToggle`);
+  chaos toy / Tempo / Record / Modules / Help get buttons while open (click =
+  tuck away / bring back via `.tbHide`); buttons drag to reorder (visible ones
+  only), order in `remixer.tbOrder`.
 - trim-bracket grab zone (`hitHandle`) moved outward:
   extra reach (8 px mouse / 26 px touch) is on the outside of each bracket;
   inside, a bracket only grabs from its line and its drawn tab, so you can
