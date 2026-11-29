@@ -83,7 +83,7 @@ marked `adv:1` hide behind a "More settings" fold.
 `localStorage['remixer.cfg']`. The full set of keys the app writes:
 `remixer.cfg`, `remixer.layout3`, `remixer.layout2` (legacy, migrated),
 `remixer.v`, `remixer.font`, `remixer.viewer`, `remixer.mix`, `remixer.vlock`,
-`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`, `remixer.plAuto`, `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`, `remixer.tbOrder`, `remixer.sets`, `remixer.plTempo`, `remixer.plSetBpm`,
+`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`, `remixer.plAuto`, `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`, `remixer.tbOrder`, `remixer.sets`, `remixer.plTempo`, `remixer.plSetBpm`, `remixer.kp`,
 `remixer.dnbAdded` (one-time flag: puts the drum & bass module on an old
 saved layout once; removing the module afterwards keeps it removed).
 
@@ -188,6 +188,11 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- KEY button (tempo display, next to AUTO): keeps the
+  song's original pitch when it plays faster/slower (`keepPitch`, worklet
+  `kp` → Pitch shifter ratio × 1/tempo). Greyed at normal speed. Saved per
+  song (`cfg.kp`) and in sets (`opts.kp`); key `remixer.kp`. Measured 440 Hz
+  at 1.25×: 550 Hz off, 441.7 Hz on.
 - Crossfade visuals: the next song's waveform is drawn (pink, brightening)
   over the fade section of the current one (`xfNow()`), and its video fades
   over the current picture (`xfMixVideo()`, same curve as the sound). At the

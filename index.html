@@ -202,6 +202,9 @@ body.minApp #app{transform:translateY(55vh) scale(.08);opacity:0;pointer-events:
 #loopBtn{position:absolute;top:3px;right:24px;z-index:3}
 #bpmAuto{position:absolute;top:3px;right:24px;z-index:3;width:34px;font-size:9px;font-weight:700;letter-spacing:.3px}
 #bpmAuto.same{color:#808080}
+#kpBtn{position:absolute;top:3px;right:62px;z-index:3;width:30px;font-size:9px;font-weight:700;letter-spacing:.3px}
+#kpBtn.on{box-shadow:var(--sunken);background:var(--dither)}
+#kpBtn.idle:not(.on){color:#808080} /* greyed while the song plays at its normal speed */
 #bpmAuto.hit{box-shadow:var(--sunken)}
 #selBtn{position:absolute;top:3px;right:45px;z-index:3;width:22px;font-size:9px;font-weight:700;letter-spacing:-1px}
 #loopBtn.on,#selBtn.on{box-shadow:var(--sunken);background:var(--dither)}
@@ -438,7 +441,7 @@ body.editing #edbar{display:flex}
       <div id="bpmVal">---<small>BPM</small></div>
       <div id="dots"><i></i><i></i><i></i><i></i></div>
       <span class="latch cfg scr" id="tempoCfg" role="button" aria-label="Tempo display settings"></span>
-      <span class="latch" id="bpmAuto" role="button" aria-label="Auto-detect BPM" title="Go back to the detected BPM and normal speed">AUTO</span>
+      <span class="latch" id="kpBtn" role="button" aria-label="Keep original pitch" title="KEY: keep the song's original pitch when it plays faster or slower than normal">KEY</span><span class="latch" id="bpmAuto" role="button" aria-label="Auto-detect BPM" title="Go back to the detected BPM and normal speed">AUTO</span>
     </button>
     <button id="tap">TAP</button>
   </div>
@@ -565,6 +568,7 @@ class Remixer extends AudioWorkletProcessor{
      this.dkRev=new Uint16Array(N);for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let j=0;j<b;j++)r|=((i>>j)&1)<<(b-1-j);this.dkRev[i]=r;}
      this.dkCos=new Float64Array(N/2);this.dkSin=new Float64Array(N/2);for(let i=0;i<N/2;i++){this.dkCos[i]=Math.cos(2*Math.PI*i/N);this.dkSin[i]=Math.sin(2*Math.PI*i/N);}
      this.dkL=0;this.dkR=0;}
+    this.kp=false; // keep original pitch when the song speed isn't 1
     this.psOn=false;this.psMode='s';this.psT=1;this.psR=1;this.psK=1;this.psMix=0;this.psSync=false;
     this.PSN=16384;this.psBL=new Float32Array(this.PSN);this.psBR=new Float32Array(this.PSN);this.psW=Math.round(sr*.07);this.psPh=0;this.psWi=0;this.kMix=k(.012);
     this.sp=1;this.spC=1;this.kSp=k(.012);this.crA=0;this.crC=0;this.crL=0;this.crR=0;this.crH=1;this.crQ=32768;
@@ -644,6 +648,7 @@ class Remixer extends AudioWorkletProcessor{
       case 'nxstart':if(this.nL){this.nxAt=m.at;this.nxLen=Math.max(1,m.len);this.nxT=0;this.nxArm=true;}break;  // fade starts when the timeline reaches 'at'
       case 'ncancel':this.nL=this.nR=null;this.nxOn=this.nxArm=false;break;
       case 'dk':if(m.run!=null&&m.run!==this.dkRun){this.dkRun=m.run;this.dkInL.fill(0);this.dkInR.fill(0);this.dkOL.fill(0);this.dkOR.fill(0);this.dkZr=null;}if(m.a!=null)this.dkT=m.a;if(m.lvl)this.dkLvl=m.lvl;break;
+      case 'kp':this.kp=!!m.on;break;
       case 'speed':this.tmT=Math.max(.25,Math.min(4,m.v));break;
       case 'crush':this.crA=m.amt;this.crH=1+Math.floor(m.amt*20);this.crQ=Math.pow(2,Math.max(2,15-m.amt*12));break;
       case 'xyp':Object.assign(this.xp,m.p);break;
@@ -828,9 +833,9 @@ class Remixer extends AudioWorkletProcessor{
       this.psR+=(this.psT-this.psR)*this.psK;
       {
         const N=this.PSN;this.psBL[this.psWi]=l;this.psBR[this.psWi]=r;
-        this.psMix+=(((this.psOn&&this.psMode!=='s')||(this.psMode==='t'&&Math.abs(this.psR-1)>1e-3)?1:0)-this.psMix)*this.kMix;
+        this.psMix+=(((this.psOn&&this.psMode!=='s')||(this.psMode==='t'&&Math.abs(this.psR-1)>1e-3)||(this.kp&&Math.abs(this.tempo-1)>1e-3)?1:0)-this.psMix)*this.kMix;
         if(this.psMix>1e-4){
-          const W=this.psW,rr=this.psMode==='k'?this.psR:this.psMode==='t'?1/this.psR:1; // 't': undo the pitch change the speed-up caused
+          const W=this.psW,rr=(this.psMode==='k'?this.psR:this.psMode==='t'?1/this.psR:1)*(this.kp?1/this.tempo:1); // 't': undo the Pitch speed-up's pitch; KEY: undo the song speed's pitch
           this.psPh-=(rr-1);while(this.psPh<0)this.psPh+=W;while(this.psPh>=W)this.psPh-=W;
           const d1=this.psPh,d2=(this.psPh+W/2)%W;
           let g1=Math.sin(Math.PI*d1/W);g1*=g1;const g2=1-g1;
@@ -1360,13 +1365,14 @@ function fxApply(snap){
 }
 function songCapture(it){ // how this song is set up: trim, beat grid, speed, and its own effects if pinned
   if(!it||!lenS)return;
-  it.cfg={trimA,trimB,selOn,bpm,off:offSec,speed};
+  it.cfg={trimA,trimB,selOn,bpm,off:offSec,speed,kp:keepPitch};
   if(it.fx)it.fx=fxSnap();else PL.baseFx=fxSnap();
 }
 function songRestore(it){ // after a song loads: put its setup back
   if(it&&it.fx)fxApply(it.fx);else if(PL.lastPinned&&PL.baseFx)fxApply(PL.baseFx); // leaving a pinned song: back to the shared effects
   PL.lastPinned=!!(it&&it.fx);
   const c=it&&it.cfg;
+  if(c&&c.kp!=null&&c.kp!==keepPitch)setKeepPitch(c.kp);
   if(c){trimA=c.trimA;trimB=c.trimB;if(c.selOn!=null){selOn=c.selOn;$('#selBtn').classList.toggle('on',selOn);}if(c.bpm){bpm=c.bpm;offSec=c.off;}sendRegion();sendGrid();}
   setSpeed(PL.tempo==='set'&&PL.setBpm?PL.setBpm/bpm:((c&&c.speed)||1));
   drawWaveBase();updateBpm();plSetUI();
@@ -1402,7 +1408,7 @@ function lockApply(L){
 function setSnapshot(name){
   if(PL.cur>=0&&!PL.gone&&lenS)songCapture(PL.items[PL.cur]);
   return {app:'re-mixer set',v:1,name,saved:Date.now(),cur:PL.cur,tempo:PL.tempo,setBpm:PL.setBpm,
-    opts:{auto:plGet('remixer.plAuto',true),rep:plGet('remixer.plRep',false),fade:plGet('remixer.plFade',false),fadeLen:plGet('remixer.plFadeLen','auto')},
+    opts:{auto:plGet('remixer.plAuto',true),rep:plGet('remixer.plRep',false),fade:plGet('remixer.plFade',false),fadeLen:plGet('remixer.plFadeLen','auto'),kp:keepPitch},
     songs:PL.items.map(it=>({file:it.fname||it.name,name:it.name,dur:it.dur>0?it.dur:null,cfg:it.cfg||null,fx:it.fx||null})),
     fx:PL.lastPinned&&PL.baseFx?PL.baseFx:fxSnap(),layout:JSON.parse(JSON.stringify(layout)),locks:lockSnap()};
 }
@@ -1430,6 +1436,7 @@ function setOpen(s,files){
   for(const f of extra)PL.items.push({file:f,fname:f.name,name:f.name.replace(/\.[^.]+$/,''),id:Math.random().toString(36).slice(2),dur:null}); // extra picks go on the end
   PL.cur=-1;PL.gone=false;PL.sel=null;PL.tempo=s.tempo||'song';PL.setBpm=s.setBpm||null;plSet('remixer.plTempo',PL.tempo);plSet('remixer.plSetBpm',PL.setBpm);
   const o=s.opts||{};plSet('remixer.plAuto',o.auto!==false);plSet('remixer.plRep',!!o.rep);plSet('remixer.plFade',!!o.fade);plSet('remixer.plFadeLen',o.fadeLen||'auto');
+  if(o.kp!=null)setKeepPitch(o.kp);
   $('#plAuto').checked=o.auto!==false;$('#plRep').checked=!!o.rep;$('#plFade').checked=!!o.fade;$('#plFadeLen').value=o.fadeLen||'auto';
   fxApply(s.fx);PL.baseFx=s.fx||null;PL.lastPinned=false;
   if(Array.isArray(s.layout)&&s.layout.length){layout=s.layout.filter(e=>e&&MODS[e.id]);saveLayout();}
@@ -1547,9 +1554,12 @@ const fmt=sec=>{sec=Math.max(0,sec|0);return Math.floor(sec/60)+':'+String(sec%6
 
 /* ---------- tempo ---------- */
 const autoSame=()=>Math.abs(bpm-detected.bpm)<.01&&Math.abs(offSec-detected.off)<.001&&Math.abs(speed-1)<1e-4;
-function sendGrid(){send({t:'grid',spb:60/bpm*sr,off:offSec*sr});send({t:'speed',v:speed});updateEcho();const ab=document.getElementById('bpmAuto');if(ab)ab.classList.toggle('same',autoSame());}
+var keepPitch=(()=>{try{return JSON.parse(localStorage.getItem('remixer.kp'))===true;}catch(e){return false;}})();
+function setKeepPitch(on){keepPitch=!!on;try{localStorage.setItem('remixer.kp',JSON.stringify(keepPitch));}catch(e){}send({t:'kp',on:keepPitch});kpPaint();}
+function kpPaint(){const b=document.getElementById('kpBtn');if(!b)return;b.classList.toggle('on',keepPitch);b.classList.toggle('idle',Math.abs(speed-1)<1e-4);}
+function sendGrid(){send({t:'grid',spb:60/bpm*sr,off:offSec*sr});send({t:'speed',v:speed});send({t:'kp',on:keepPitch});updateEcho();const ab=document.getElementById('bpmAuto');if(ab)ab.classList.toggle('same',autoSame());}
 function updateBpm(){
-  const ab=$('#bpmAuto');if(ab)ab.classList.toggle('same',autoSame());
+  const ab=$('#bpmAuto');if(ab)ab.classList.toggle('same',autoSame());kpPaint();
   const pb=bpm*speed,pc=(speed-1)*100,pt=Math.abs(pc)>=.05?(pc>0?'+':'')+pc.toFixed(1)+'%':'BPM';
   $('#bpmVal').innerHTML=(lenS?pb.toFixed(1):'---')+'<small>'+pt+'</small>'; // the tempo you hear
   $('#sheetBpm').textContent=bpm.toFixed(1);
@@ -1585,6 +1595,7 @@ $('#tap').addEventListener('pointerdown',e=>{
     sendGrid();updateBpm();
   }
 });
+$('#kpBtn').addEventListener('click',e=>{e.stopPropagation();setKeepPitch(!keepPitch);});
 $('#tempo').onclick=()=>{if(lenS){updateBpm();$('#sheet').classList.add('open');}};
 $('#spdSl').addEventListener('input',e=>setSpeed(1+(+e.target.value)/100));
 $('#sheet').addEventListener('click',e=>{
@@ -1609,7 +1620,7 @@ $('#sheet').addEventListener('click',e=>{
 });
 
 /* ---------- waveform ---------- */
-const BUILD='2026-11-29 08:45 UTC'; // bumped on every save, so a phone can prove which copy it is running
+const BUILD='2026-11-29 09:15 UTC'; // bumped on every save, so a phone can prove which copy it is running
 {
   const dlg=$('#about');
   $('#buildStamp').textContent='build '+BUILD;

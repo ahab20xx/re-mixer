@@ -1,7 +1,7 @@
 # re-mixer — complete handoff for an AI assistant (ChatGPT, Claude, etc.)
 
 Read this whole file before touching the code. It was written from the real
-source (build `2026-11-29 08:45 UTC`, ~577 KB, ~5,100 lines), not from memory.
+source (build `2026-11-29 09:15 UTC`, ~580 KB, ~5,120 lines), not from memory.
 `NOTES.md` in the same folder is the shorter running changelog; this file is
 the map.
 
@@ -89,7 +89,8 @@ MIDI.)
      Vol/L-R sliders), `#wave` (waveform canvas `#wcan`, `#waveMsg`, `#time`,
      zoom buttons, `#wScroll`/`#wThumb` scrollbar, `#selBtn`, `#loopBtn`),
      `#trans` (⏮ `#tStart`, ■ `#tStop`, ▶ `#play`, ⏭ `#tNext`, ● `#rec`,
-     `#tempo` display with `#bpmVal`/dots/AUTO `#bpmAuto`, TAP `#tap`),
+     `#tempo` display with `#bpmVal`/dots/KEY `#kpBtn`/AUTO `#bpmAuto`,
+     TAP `#tap`),
      `#fx` (module grid + settings `#panel`), `#edbar` (Layout edit bar).
    - `#taskbar` — always visible bottom bar: buttons with `data-w` = `app`,
      `viewer`, `plist`, plus buttons created in JS for open windows
@@ -133,12 +134,19 @@ an hour-long mix is 0.69 GB instead of 1.38 GB). The only sample read is
 the crossfade block. Recordings/exports use separate buffers.
 
 ### Messages the engine accepts (`send({t:…})` from the main thread)
-`load play pause seek region grid speed pitch stut stdir stp shuttle tape rev
-pump gate crush ring smear xy xyp nload nxstart ncancel dk`
+`load play pause seek region grid speed kp pitch stut stdir stp shuttle tape
+rev pump gate crush ring smear xy xyp nload nxstart ncancel dk`
 - `load {L,R}` — new song (transfers the Int16 buffers); clears next deck.
 - `region {a,b,loop}` — trim A/B in samples, loop flag.
 - `grid {spb,off}` — samples per beat and first-beat offset.
 - `speed {v}` — song speed (0.25–4, UI limits 0.5–2).
+- `kp {on}` — KEY: keep the original pitch when the song speed isn't 1.
+  Reuses the Pitch module's shifter (two crossfaded moving taps on a delay
+  line, `psTap`): the shifter ratio becomes (Pitch module's ratio) × 1/tempo.
+  Measured: 440 Hz tone at 1.25× → 550 Hz with KEY off, 441.7 Hz with KEY on;
+  with Pitch +5 (keep-tempo) on top → 587.2 Hz (exactly +5). During a
+  crossfade the correction follows the current song's speed, so an incoming
+  song at a different speed is only corrected once it takes over.
 - `nload {L,R,start,rate}` — load the **next deck** for a crossfade, starting
   at sample `start` (the next song's trim start), playing at `rate`.
 - `nxstart {at,len}` — start the fade when `ghost ≥ at`, over `len` timeline
@@ -179,7 +187,8 @@ Timing globals (main thread):
 - `estPos()` = posS advanced by elapsed × ghostR; `heardPos()` = estPos minus
   output latency.
 - `bpm`, `offSec` (beat grid), `detected` (auto-detected grid), `speed`
-  (song speed), `barOff` (beats from grid origin to the song's beat 1,
+  (song speed), `keepPitch` (KEY button; `setKeepPitch()`, `kpPaint()`;
+  sent again in `sendGrid()` after every load), `barOff` (beats from grid origin to the song's beat 1,
   from `detectBar`), `songKey`, `songAna` (melody/harmony analysis).
 - `schedBase()` → `[posQ,posCt]` for read-head-locked schedulers (Acid,
   bubbles). The drum module uses the **timeline** instead: `dnbBase()` →
@@ -224,14 +233,14 @@ Missing songs (from an opened set) have `file:null` and are skipped.
 
 ### Per-song setup
 `songCapture(it)` (when leaving a song) stores `it.cfg={trimA,trimB,selOn,
-bpm,off,speed}`; pinned songs (`it.fx`, shown ✦) also store their effect
+bpm,off,speed,kp}` (`kp` = KEY on/off); pinned songs (`it.fx`, shown ✦) also store their effect
 settings. `songRestore(it)` puts them back after the song loads.
 Tempo modes: `PL.tempo='song'` (each song's own speed) or `'set'` (one BPM
 `PL.setBpm`; speed = setBpm / song bpm).
 
 ### Saved sets
 `setSnapshot(name)` → `{app:'re-mixer set', v:1, name, saved, cur, tempo,
-setBpm, opts:{auto,rep,fade,fadeLen}, songs:[{file,name,dur,cfg,fx}], fx,
+setBpm, opts:{auto,rep,fade,fadeLen,kp}, songs:[{file,name,dur,cfg,fx}], fx,
 layout, locks}`. Stored in `remixer.sets` (object keyed by name) and
 exportable as `<name>.remixset.json`. `setOpen(s, files)` matches picked
 files by exact file name, then by lower-case base name; unmatched songs stay
@@ -374,7 +383,8 @@ migrated), `remixer.v`, `remixer.font`, `remixer.viewer`, `remixer.mix`,
 `remixer.vlock`, `remixer.vpan`, `remixer.recfmt`, `remixer.chLive`,
 `remixer.more.*`, `remixer.dnbAdded`, `remixer.tapMode`, `remixer.plAuto`,
 `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`,
-`remixer.plTempo`, `remixer.plSetBpm`, `remixer.sets`, `remixer.tbOrder`.
+`remixer.plTempo`, `remixer.plSetBpm`, `remixer.sets`, `remixer.tbOrder`,
+`remixer.kp` (KEY).
 Values are JSON. "Clear saved data" removes all of them.
 
 ---
@@ -500,7 +510,8 @@ Read diffs, not subject lines.
 
 ## 14. History (newest first, short)
 
-See `NOTES.md` for details. Recent large pieces: drum duck; crossfade
+See `NOTES.md` for details. Recent large pieces: KEY (keep original pitch
+when sped up/slowed down, saved per song and in sets); drum duck; crossfade
 waveform + video blend; bar-locked drum & bass; window z-order; rainbow over
 the sky; saved sets and set-BPM; script-driven rainbow with flashes; fish
 column fix + glow scanlines; taskbar (always on, window buttons, drag order,
