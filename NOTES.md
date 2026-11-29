@@ -80,7 +80,7 @@ marked `adv:1` hide behind a "More settings" fold.
 `localStorage['remixer.cfg']`. The full set of keys the app writes:
 `remixer.cfg`, `remixer.layout3`, `remixer.layout2` (legacy, migrated),
 `remixer.v`, `remixer.font`, `remixer.viewer`, `remixer.mix`, `remixer.vlock`,
-`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`,
+`remixer.vpan`, `remixer.recfmt`, `remixer.chLive`, `remixer.more.*`, `remixer.tapMode`, `remixer.plAuto`, `remixer.plRep`, `remixer.plFade`, `remixer.plFadeLen`, `remixer.plPos`,
 `remixer.dnbAdded` (one-time flag: puts the drum & bass module on an old
 saved layout once; removing the module afterwards keeps it removed).
 
@@ -185,6 +185,44 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- player and viewer minimize separately (`body.minApp` /
+  `body.minView`, was one `body.min`); a Win98 `#taskbar` appears with a
+  button per minimized window; clicking the sky restores both. Playlist is a
+  floating, non-modal window dragged by its title bar like the chaos toy
+  (kept on screen, position in `remixer.plPos`).
+- playlist restyled (Win98 window, green LCD list, song
+  lengths read from file headers, total time, now-playing line). Tap = select,
+  tap again / double-click = play; Remove / Shuffle (playing song to top) /
+  Clear. Crossfade: worklet has a second deck (`nload`, `nxstart{at,len}`,
+  `ncancel`, posts `promoted`); equal-power fade, effects apply to the mix.
+  Main thread prepares the next song ~45 s before the end (`decodeSong`, which
+  restores `songAna` so the current song's analysis isn't overwritten), arms
+  the fade on a bar line so it ends exactly at the song end; Auto = 4 bars
+  (3–20 s). `loadFile` split into `mountVideo` / `decodeSong` / `useSong`.
+  Song speed carries over a crossfade. Keys `remixer.plFade`,
+  `remixer.plFadeLen`.
+- stay loaded when minimized. Nothing in the app unloads
+  on hide — the phone discards the page. Fixes: (1) song kept as Int16 in the
+  worklet (one read site, scaled by 1/32767) = half the memory; output matches
+  the float version within half a 16-bit step. (2) `keepAlive()` plays a
+  silent looping WAV `<audio>` while playing + Media Session (title, play,
+  pause, stop, previous, next), so Android treats the page as a music player.
+  Not testable from here on a real phone.
+- Media controls + playlist. Transport: ⏮ `#tStart` (back to start; within
+  2 s of the start → previous song), ■ `#tStop` (pause + back to start),
+  ⏭ `#tNext`. Menu `#plBtn` opens `#plist`: tap a row to play, drag ≡ or
+  ▲▼ to reorder, ✕ to remove (the playing song keeps playing). "Load song…"
+  now takes several files and adds them to the list. Songs are File objects
+  in memory (`PL.items`) — the list empties on reload. Auto-next on song end
+  (`remixer.plAuto`, default on), repeat list (`remixer.plRep`). Drag trap:
+  never move the dragged row in the DOM, it drops pointer capture — move its
+  neighbours instead. `loadFile` now returns true on success.
+- Layout changes keep locked effects. `allOff()` (run by `buildLayout`) now
+  only lets go of what fingers held; locked effects keep running and stay
+  locked. `repaintFx()` relights locks and pads after a rebuild. `fxLive(id)`
+  = on screen OR locked: XY pads, Aqua, Acid, Angel and the viewer marks use
+  it, so a locked effect keeps working with its module removed. Re-add the
+  module to unlock it.
 - Lock buttons react on `pointerdown` (phones send `click` only for the first
   finger, so a lock tapped while holding an effect was ignored). Turning a
   lock off keeps whatever a finger still holds until it lets go: `fx.*.down`
