@@ -1,5 +1,8 @@
 # re-mixer — handoff notes
 
+> **AI assistants: read `AI_HANDOFF.md` first** — the full map of the code,
+> the audio engine, every storage key, the test harness and the traps.
+
 A single-file web app for playing live audio and video effects over a song,
 styled like Windows 98. Runs on desktop Chrome and Android Chrome.
 
@@ -185,6 +188,22 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- Crossfade visuals: the next song's waveform is drawn (pink, brightening)
+  over the fade section of the current one (`xfNow()`), and its video fades
+  over the current picture (`xfMixVideo()`, same curve as the sound). At the
+  take-over the already-running next video becomes the main video (no
+  reload). `xfAt()` computes the bar-aligned fade start for both.
+- drum duck in the drum & bass module. Worklet `dk` stage:
+  1024-pt STFT, 75% overlap, L/R packed in one complex FFT; harmonic/
+  percussive mask (time level = running mean of log magnitude over 31 frames
+  ≈ 1/6 s, frequency level = median of 17 bins; Full squares the mask); low
+  band <150 Hz extra cut at Med/Full. 2 frames look-ahead → 1535 samples
+  (~32 ms) delay while it runs (`dkRun`, on while the module is on screen or a
+  locked duck is on); drums compensate via `songLat`. Measured on a test mix:
+  duck 0 = identical (1e-7); Full ≈ snare −10 dB, kick −20 dB, held chord
+  −0.5 dB; ~6% CPU on the test machine. UI: rate buttons replaced by DUCK
+  Light/Med/Full + AUTO (duck while a break plays); DUCK pad (hold/lock) under
+  the pads. Keys `dnb.dkLvl`, `dnb.duck` (auto).
 - Viewer menu button removed (taskbar's Video viewer button does it). Tray
   Rainbow button is a plain raised button, pressed only when on. Drum & bass
   breaks line up with the song's bars: `detectBar` scores which beat is "1"

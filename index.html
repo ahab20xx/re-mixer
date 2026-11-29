@@ -154,6 +154,8 @@ font-weight:700;font-size:13px;letter-spacing:.3px;touch-action:none;text-align:
 .dnbleds b:nth-child(4n+1){background:#00207a}
 .dnbleds b.now{background:#7aa2ff}
 .dnbpads{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;min-height:0}
+.dnbpads .pad[data-d=dk]{grid-column:1/-1;min-height:24px}
+.dnbdl{font-size:11px;font-weight:700;align-self:center;padding:0 2px}
 .slot.tall .dnbpads{grid-template-columns:1fr 1fr}
 .slot.narrow .dnbleds,.slot.narrow .dnbbpm{display:none}
 .dnbpads .pad{flex-direction:column;line-height:1.15;font-size:12px;font-weight:700;min-height:28px}
@@ -556,6 +558,13 @@ class Remixer extends AudioWorkletProcessor{
     this.gL=new Float32Array(this.GN);this.gR=new Float32Array(this.GN);this.gw=0;this.gHop=0;
     this.grains=[];for(let i=0;i<10;i++)this.grains.push({on:false,s:0,a:0,n:1});
     this.tempo=1;this.tmT=1; // song speed set from the tempo controls; the whole timeline runs at it
+    // drum duck: 1024-point STFT, 75% overlap, 2 frames of look-ahead (32 ms delay while it runs). L and R share one complex FFT (L real, R imaginary).
+    {const N=1024;this.dkN=N;this.dkRun=false;this.dkA=0;this.dkT=0;this.dkLvl='m';this.dkInL=new Float32Array(N);this.dkInR=new Float32Array(N);
+     this.dkOL=new Float32Array(N);this.dkOR=new Float32Array(N);this.dkW=0;this.dkO=0;this.dkC=0;this.dkHm=new Float32Array(N/2+1);
+     this.dkRe=new Float64Array(N);this.dkIm=new Float64Array(N);this.dkWin=new Float32Array(N);for(let n=0;n<N;n++)this.dkWin[n]=Math.sqrt(.5-.5*Math.cos(2*Math.PI*n/N));
+     this.dkRev=new Uint16Array(N);for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let j=0;j<b;j++)r|=((i>>j)&1)<<(b-1-j);this.dkRev[i]=r;}
+     this.dkCos=new Float64Array(N/2);this.dkSin=new Float64Array(N/2);for(let i=0;i<N/2;i++){this.dkCos[i]=Math.cos(2*Math.PI*i/N);this.dkSin[i]=Math.sin(2*Math.PI*i/N);}
+     this.dkL=0;this.dkR=0;}
     this.psOn=false;this.psMode='s';this.psT=1;this.psR=1;this.psK=1;this.psMix=0;this.psSync=false;
     this.PSN=16384;this.psBL=new Float32Array(this.PSN);this.psBR=new Float32Array(this.PSN);this.psW=Math.round(sr*.07);this.psPh=0;this.psWi=0;this.kMix=k(.012);
     this.sp=1;this.spC=1;this.kSp=k(.012);this.crA=0;this.crC=0;this.crL=0;this.crR=0;this.crH=1;this.crQ=32768;
@@ -565,6 +574,36 @@ class Remixer extends AudioWorkletProcessor{
   rd(p){
     const L=this.L,R=this.R,n=this.n;if(p<0)p=0;let i0=p|0;if(i0>n-2)i0=n-2;let fr=p-i0;if(fr>1)fr=1;
     this.tl=(L[i0]+(L[i0+1]-L[i0])*fr)*3.0518509475997192e-5;this.tr=(R[i0]+(R[i0+1]-R[i0])*fr)*3.0518509475997192e-5; // 16-bit samples back to -1..1
+  }
+  dkFft(re,im,inv){ // in-place radix-2 FFT
+    const N=this.dkN,rv=this.dkRev,C=this.dkCos,S=this.dkSin;
+    for(let i=0;i<N;i++){const j=rv[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+    for(let size=2;size<=N;size<<=1){const h=size>>1,st=N/size;
+      for(let i=0;i<N;i+=size)for(let j=0;j<h;j++){const k=j*st,wr=C[k],wi=inv?S[k]:-S[k],a=i+j,b=a+h,tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;}}
+  }
+  dkFrame(){ // one frame: harmonic/percussive split. Steady through the last ~1/6 s = music (kept); spread across frequency in one instant = drums (held down).
+    const N=this.dkN,half=N/2,F=31,C=2,re=this.dkRe,im=this.dkIm,w=this.dkWin,W=this.dkW;
+    if(!this.dkZr){this.dkZr=[];this.dkZi=[];this.dkMg=[];for(let f=0;f<=C;f++){this.dkZr.push(new Float64Array(N));this.dkZi.push(new Float64Array(N));this.dkMg.push(new Float32Array(half+1));}
+      this.dkLg=[];for(let f=0;f<F;f++)this.dkLg.push(new Float32Array(half+1).fill(-18));this.dkLs=new Float64Array(half+1).fill(-18*F);this.dkF=0;this.dkG=0;this.dkTmp=new Float32Array(17);}
+    for(let n=0;n<N;n++){const i=(W+n)%N;re[n]=this.dkInL[i]*w[n];im[n]=this.dkInR[i]*w[n];}
+    this.dkFft(re,im,false);
+    const f0=this.dkF,Zr=this.dkZr[f0],Zi=this.dkZi[f0],Mg=this.dkMg[f0],g0=this.dkG,Lg=this.dkLg[g0],Ls=this.dkLs;Zr.set(re);Zi.set(im);
+    for(let k=0;k<=half;k++){const k2=(N-k)%N,ar=re[k],ai=im[k],br=re[k2],bi=-im[k2],m=Math.hypot(ar+br,ai+bi)*.5+Math.hypot(ai-bi,ar-br)*.5;
+      Mg[k]=m;const lg=Math.log(m+1e-8);Ls[k]+=lg-Lg[k];Lg[k]=lg;} // running sum of log level per frequency over the last 31 frames
+    this.dkF=(f0+1)%(C+1);this.dkG=(g0+1)%F;
+    const fc=(f0+1)%(C+1),cr=this.dkZr[fc],ci=this.dkZi[fc],cm=this.dkMg[fc]; // the frame 2 hops back: a little look-ahead
+    const a=this.dkA,lvl=this.dkLvl,lowK=Math.round(150/sampleRate*N),T=this.dkTmp;
+    for(let k=0;k<=half;k++){
+      const H=Math.exp(Ls[k]/F);                                                           // steady level through time (a short hit barely moves it)
+      let n=0;for(let d=-8;d<=8;d++){const kk=k+d;if(kk>=0&&kk<=half)T[n++]=cm[kk];}
+      for(let x=1;x<n;x++){const v=T[x];let y=x-1;while(y>=0&&T[y]>v){T[y+1]=T[y];y--;}T[y+1]=v;}const P=T[n>>1]; // spread across frequency right now
+      let h2=H*H,p2=P*P;if(lvl==='f'){h2*=h2;p2*=p2;}let g=h2+p2>1e-30?h2/(h2+p2):1;     // share that belongs to the music (Full decides more firmly)
+      if(k<lowK)g*=lvl==='f'?.15:lvl==='m'?.5:1;                                          // kick and low thump
+      const G=1-a*(1-g);re[k]=cr[k]*G;im[k]=ci[k]*G;if(k>0&&k<half){const k2=N-k;re[k2]=cr[k2]*G;im[k2]=ci[k2]*G;}
+    }
+    this.dkFft(re,im,true);
+    const sc=.5/N,O=this.dkO;
+    for(let n=0;n<N;n++){const i=(O+n)%N;this.dkOL[i]+=re[n]*w[n]*sc;this.dkOR[i]+=im[n]*w[n]*sc;}
   }
   grid(p,len){const a=this.off+Math.floor((p-this.off)/len)*len;return a<0?0:a;}
   wrap(p){const s=this.st;if(!s)return p;return s.a+(((p-s.a)%s.len)+s.len)%s.len;}
@@ -604,6 +643,7 @@ class Remixer extends AudioWorkletProcessor{
       case 'nload':this.nL=m.L;this.nR=m.R||m.L;this.nn=this.nL.length;this.nPos=Math.max(0,Math.min(this.nn-3,m.start||0));this.nRate=m.rate||this.tmT;this.nxOn=this.nxArm=false;break; // next song, waiting
       case 'nxstart':if(this.nL){this.nxAt=m.at;this.nxLen=Math.max(1,m.len);this.nxT=0;this.nxArm=true;}break;  // fade starts when the timeline reaches 'at'
       case 'ncancel':this.nL=this.nR=null;this.nxOn=this.nxArm=false;break;
+      case 'dk':if(m.run!=null&&m.run!==this.dkRun){this.dkRun=m.run;this.dkInL.fill(0);this.dkInR.fill(0);this.dkOL.fill(0);this.dkOR.fill(0);this.dkZr=null;}if(m.a!=null)this.dkT=m.a;if(m.lvl)this.dkLvl=m.lvl;break;
       case 'speed':this.tmT=Math.max(.25,Math.min(4,m.v));break;
       case 'crush':this.crA=m.amt;this.crH=1+Math.floor(m.amt*20);this.crQ=Math.pow(2,Math.max(2,15-m.amt*12));break;
       case 'xyp':Object.assign(this.xp,m.p);break;
@@ -711,6 +751,12 @@ class Remixer extends AudioWorkletProcessor{
         const nL=this.nL,nR=this.nR,pf=this.nPos;let j=pf|0;if(j>this.nn-2)j=this.nn-2;const fr=pf-j>1?1:pf-j;
         l=l*ga+(nL[j]+(nL[j+1]-nL[j])*fr)*3.0518509475997192e-5*gb;r=r*ga+(nR[j]+(nR[j+1]-nR[j])*fr)*3.0518509475997192e-5*gb;
         this.nPos+=this.nRate;this.nxT+=this.tempo*(this.psMode!=='k'?this.psR:1);
+      }
+      // drum duck: the song's drums held down (runs while the drum & bass module is on screen; effects below still apply)
+      if(this.dkRun){
+        const N=this.dkN;this.dkInL[this.dkW]=l;this.dkInR[this.dkW]=r;this.dkW=(this.dkW+1)%N;
+        if(++this.dkC>=N/4){this.dkC=0;this.dkA+=(this.dkT-this.dkA)*.35;this.dkFrame();}
+        const o=this.dkO;l=this.dkOL[o];r=this.dkOR[o];this.dkOL[o]=0;this.dkOR[o]=0;this.dkO=(o+1)%N;
       }
       // glitch: random beat-synced slices (repeat / crush / reverse / dropout)
       if(this.glOn||this.seg){
@@ -1435,7 +1481,24 @@ function setOpen(s,files){
 // Near the end of a song the next one is decoded in the background and handed to the engine's second deck. The fade
 // starts on a bar line so it ends exactly at the end of the song; "Auto" fades over 4 bars at the song's tempo.
 const XF={id:null,prep:null,busy:false,armed:false};
-function xfCancel(){if(XF.prep||XF.busy||XF.armed)send({t:'ncancel'});XF.id=null;XF.prep=null;XF.armed=false;XF.busy=false;XF.gen=(XF.gen||0)+1;}
+function xfCancel(){xfVideoDrop();if(XF.prep||XF.busy||XF.armed)send({t:'ncancel'});XF.id=null;XF.prep=null;XF.armed=false;XF.busy=false;XF.gen=(XF.gen||0)+1;}
+function xfAt(){ // where the fade will start: a bar line before the fade point, so it ends exactly at the end of the song
+  const endG=effB()*lenS,bar=4*60/bpm*sr,want=Math.max(posS+sr*.3,endG-xfLen()*sr),at=offSec*sr+Math.floor((want-offSec*sr)/bar)*bar;
+  return at>posS+sr*.2?at:want;
+}
+function xfVideo(file){ // the incoming song's video, waiting at its start point (only if it is a video)
+  xfVideoDrop();
+  if(!(/^video\//.test(file.type)||/\.(mp4|m4v|mov|mkv|webm)$/i.test(file.name)))return;
+  let hold=$('#vhold');if(!hold){hold=document.createElement('div');hold.id='vhold';hold.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(hold);}
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);hold.appendChild(v);XF.nv=v;
+}
+function xfVideoDrop(){if(XF.nv){XF.nv.pause();URL.revokeObjectURL(XF.nv.src);XF.nv.remove();XF.nv=null;}}
+// how far into the fade we are (0..1) and where the incoming song is, from what you hear right now
+function xfNow(){
+  if(!XF.prep||XF.start==null||!lenS)return null;
+  const at=XF.armed?XF.at:xfAt(),len=XF.armed?XF.len:effB()*lenS-at,g=heardPos(),k=Math.max(0,Math.min(1,(g-at)/Math.max(1,len)));
+  return {at,len,k,np:XF.start+Math.max(0,g-at)*XF.rate/Math.max(.05,playing?ghostR:speed)};
+}
 function xfLen(){ // fade length in seconds of the song
   const v=plGet('remixer.plFadeLen','auto');if(v!=='auto')return +v.slice(1);
   return Math.max(3,Math.min(20,16*60/bpm)); // 4 bars of 4 beats
@@ -1450,18 +1513,22 @@ setInterval(()=>{
     decodeSong(it.file).then(d=>{
       if(gen!==XF.gen||!d){if(gen===XF.gen)XF.busy=false;return;}
       const c=it.cfg||{},nb=c.bpm||d.t.bpm,rate=PL.tempo==='set'&&PL.setBpm?PL.setBpm/nb:(c.speed||1); // in set-BPM mode both songs run at the same tempo
+      XF.start=Math.round((c.trimA||0)*d.len);XF.rate=rate;XF.nlen=d.len;xfVideo(d.file);
       XF.prep=d;XF.busy=false;send({t:'nload',L:d.L,R:d.R,start:Math.round((c.trimA||0)*d.len),rate},d.R?[d.L.buffer,d.R.buffer]:[d.L.buffer]);d.L=d.R=null;
     });
   }
   if(XF.prep&&!XF.armed&&remSec<xfLen()/rate+2){
-    const bar=4*60/bpm*sr,want=Math.max(posS+sr*.3,endG-fS),at=offSec*sr+Math.floor((want-offSec*sr)/bar)*bar; // a bar line before the fade point
-    const a=at>posS+sr*.2?at:want;send({t:'nxstart',at:a,len:endG-a});XF.armed=true;
+    const a=xfAt();send({t:'nxstart',at:a,len:effB()*lenS-a});XF.armed=true;XF.at=a;XF.len=effB()*lenS-a;
   }
 },200);
 function xfPromoted(pos){ // the engine finished the fade: the prepared song is now the song
   const d=XF.prep,id=XF.id;XF.prep=null;XF.id=null;XF.armed=false;if(!d)return;
   if(PL.cur>=0&&!PL.gone)songCapture(PL.items[PL.cur]); // remember the song that just faded out
-  mountVideo(d.file);useSong(d);
+  if(XF.nv){ // hand over the video that's already running, so the picture doesn't reload or jump
+    if(vid){vid.pause();URL.revokeObjectURL(vid.src);vid.remove();}if(vidB){vidB.pause();vidB.remove();}
+    resetFrames();vid=XF.nv;XF.nv=null;const v2=document.createElement('video');v2.muted=true;v2.playsInline=true;v2.preload='auto';v2.src=vid.src;vid.parentNode.appendChild(v2);vidB=v2;
+  }else mountVideo(d.file);
+  useSong(d);
   trimA=0;trimB=1;sendRegion();sendGrid();applyAll();sendPump();
   posS=pos;posAt=performance.now();
   const i=PL.items.findIndex(x=>x.id===id);
@@ -1542,7 +1609,7 @@ $('#sheet').addEventListener('click',e=>{
 });
 
 /* ---------- waveform ---------- */
-const BUILD='2026-11-29 07:45 UTC'; // bumped on every save, so a phone can prove which copy it is running
+const BUILD='2026-11-29 08:45 UTC'; // bumped on every save, so a phone can prove which copy it is running
 {
   const dlg=$('#about');
   $('#buildStamp').textContent='build '+BUILD;
@@ -1640,6 +1707,19 @@ function drawWave(){
     const px=Math.max(0,Math.min(W,X(frac)));
     g.drawImage(wBaseDim,0,0);
     if(px>0)g.drawImage(wBaseHi,0,0,px,H,0,0,px,H);
+    { // the next song's waveform over the fade, lined up in time; it brightens as the fade goes on
+      const s=typeof xfNow==='function'&&xfNow(),pk=s&&XF.prep&&XF.prep.pk;
+      if(pk&&lenS){
+        const cols=pk.length/2,mid=H/2,amp=H*.44,a0=s.at/lenS,a1=(s.at+s.len)/lenS,x0=Math.max(0,Math.floor(X(a0))),x1=Math.min(W,Math.ceil(X(a1)));
+        const ratio=XF.rate/Math.max(.05,playing?ghostR:speed);g.save();g.globalCompositeOperation='lighter';
+        for(let x=x0;x<x1;x++){
+          const f=vS+(x+.5)/W*(vE-vS),pos=f*lenS;if(pos<s.at)continue;const ns=XF.start+(pos-s.at)*ratio,ci=Math.floor(ns/XF.nlen*cols);if(ci<0||ci>=cols)continue;
+          const k=Math.max(0,Math.min(1,(pos-s.at)/s.len));g.fillStyle=`rgba(255,80,220,${(.25+.55*Math.sin(k*Math.PI/2)).toFixed(3)})`;
+          const y0=mid-pk[ci*2+1]*amp,y1=mid-pk[ci*2]*amp;g.fillRect(x,y0,1,Math.max(1,y1-y0));
+        }
+        g.restore();
+      }
+    }
     if(frac>=vS&&frac<=vE){g.fillStyle=getV('wave','cCur');g.fillRect(Math.round(px)-1,0,2*(d>1?1.5:1),H);}
     // trim selection: dim outside, handles with tabs, tint when looping
     if(selOn){
@@ -1973,7 +2053,8 @@ SPEC.dnb=[
   {k:'room',l:'PS room reverb',min:0,max:100,v:30,f:pct},
   {k:'cdist',l:'Slide per chop',min:15,max:120,v:35,f:v=>v+'px'},
   {k:'start',l:'Breaks start',chips:[['On the bar','bar'],['From the top','tap']],v:'bar',adv:1},
-  {k:'duck',l:'Duck song drums',toggle:1,v:false,adv:1}
+  {k:'dkLvl',l:'Duck strength',chips:[['Light','l'],['Med','m'],['Full','f']],v:'m'},
+  {k:'duck',l:'Auto duck while a break plays',toggle:1,v:false}
 ];
 const THEMES={
   paper:{cBg:'#ffffff',cFg:'#000000',cCur:'#000080'},
@@ -3291,7 +3372,8 @@ const DNB_PADS=[
   {id:'sr',l:'SNARE',s:'roll',kind:'roll'},
   {id:'hr',l:'HATS',s:'roll',kind:'roll'},
   {id:'rz',l:'REESE',s:'bass',kind:'hold'},
-  {id:'sub',l:'SUB',s:'drop',kind:'shot'}
+  {id:'sub',l:'SUB',s:'drop',kind:'shot'},
+  {id:'dk',l:'DUCK',s:'song drums',kind:'hold'}
 ];
 const DNB_RATES=[['AUTO','a'],['½×','h'],['1×','x1'],['2×','x2']];
 // two-bar breaks, one character per 16th note: x = hit, g = ghost (quiet), . = rest
@@ -3356,7 +3438,7 @@ function dnbSched(){
   if(!dnbBusy()){dn.next=null;dn.rollNext={};return;}
   if(!dnbInit())return;
   const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),beat=60/(bpm*dnbMult())*sr,stepS=beat/4,rel=p0-dnbO(),look=.07;
-  const tAt=s=>t0+(s-rel)/(sr*R), // audio time of a grid position (in song samples from the first beat)
+  const tAt=s=>t0+(s-rel)/(sr*R)+songLat, // audio time of a grid position (in song samples from the first beat)
     relNow=rel+(now-t0)*sr*R;   // where the timeline is right now (the base can be stamped earlier)
   if(dn.brk){
     const b=Math.floor(relNow/stepS),sw=getV('dnb','swing')/100;
@@ -3436,16 +3518,20 @@ function dnbReese(on){
 function dnbSub(){ // 808-style drop on the next 16th: an octave above the key, sliding down
   if(!dnbInit())return;
   const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),stepS=60/(bpm*dnbMult())/4*sr,beat=stepS*4/(sr*R),rel=p0-dnbO();
-  const T=Math.max(now+.005,t0+((Math.floor((rel+(now-t0)*sr*R)/stepS)+1)*stepS-rel)/(sr*R)),f=dnbRoot(),o=ctx.createOscillator(),g=ctx.createGain();
+  const T=Math.max(now+.005,t0+((Math.floor((rel+(now-t0)*sr*R)/stepS)+1)*stepS-rel)/(sr*R)+songLat),f=dnbRoot(),o=ctx.createOscillator(),g=ctx.createGain();
   o.frequency.setValueAtTime(f*2,T);o.frequency.exponentialRampToValueAtTime(f,T+beat*.75);
   g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.5,T+.005);g.gain.setTargetAtTime(0,T+beat*1.2,beat*.5);
   o.connect(g).connect(dn.lvl);o.start(T);o.stop(T+beat*4);dnbHit('kick',T,.6);
 }
-function dnbDuck(){ // optional: while a break plays, duck the song's own drums
-  const want=!!getV('dnb','duck')&&!!dn.brk;
-  if(want&&!dn.ducked&&!fx.duck.on){dn.ducked=true;setDuck(true);}
-  else if(!want&&dn.ducked){dn.ducked=false;if(fx.duck.on&&!fx.duck.latch)setDuck(false);}
+// drum duck: hold DUCK (or lock it), or turn on AUTO to duck whenever a break plays. Light / Med / Full sets how hard.
+const DK_A={l:.65,m:.9,f:1};
+function dnbDuck(){
+  const on=!!dn.on.dk||(!!getV('dnb','duck')&&!!dn.brk),lvl=getV('dnb','dkLvl')||'m',run=onPage('dnb')||!!(fx.dnb&&fx.dnb.latch&&on);
+  const s=run+'|'+(on?DK_A[lvl]:0)+'|'+lvl;if(s===dn.dkSent||!node)return;dn.dkSent=s;
+  send({t:'dk',run,a:on?DK_A[lvl]:0,lvl});songLat=run?(1535/sr):0;
 }
+var songLat=0; // the song is heard this much later while the drum duck runs, so the module's drums wait the same
+setInterval(dnbDuck,300);
 function dnbPress(id,down){
   const P=DNB_PADS.find(p=>p.id===id),L=fx.dnb.latch;if(!P)return;
   if(P.kind==='shot'){if(down){if(ctx)dnbSub();dn.flash=id;dnbPaint();setTimeout(()=>{if(dn.flash===id){dn.flash=null;dnbPaint();}},160);}return;}
@@ -3475,7 +3561,7 @@ function dnbPaint(){
   const ch=dn.chopPend!==undefined?dn.chopPend:dn.chop,rs=dn.rollShift||0;
   UI.dnbPads.forEach(p=>{const id=p.dataset.d,P=DNB_PADS.find(q=>q.id===id),sm=p.querySelector('small');p.classList.toggle('on',dn.brk===id||!!dn.on[id]||dn.flash===id);
     const t=P.kind==='brk'&&dn.brk===id&&ch?DNB_CHOP[ch]:P.kind==='roll'&&dn.on[id]&&rs?(rs>0?'faster '+'+'.repeat(rs):'slower '+'−'.repeat(-rs)):P.s;if(sm.textContent!==t)sm.textContent=t;});
-  const r=getV('dnb','rate');UI.dnbRate.forEach(b=>b.classList.toggle('sel',b.dataset.r===r));
+  const r=getV('dnb','dkLvl')||'m';UI.dnbRate.forEach(b=>b.classList.toggle('sel',b.dataset.r===r));if(UI.dnbAuto)UI.dnbAuto.classList.toggle('sel',!!getV('dnb','duck'));
 }
 function dnbTick(){ // step lights + the drums' tempo readout, from the animation loop
   if(!UI.dnbLeds)return;let i=-1;
@@ -3594,9 +3680,9 @@ const MODS={
     box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);box.addEventListener('contextmenu',e=>e.preventDefault());
   }},
   dnb:{name:'PS DRUM & BASS',ic:'#1e40ff',c:'#7aa2ff',latch:'dnb',build(mb){
-    mb.innerHTML=`<div class="dnb"><div class="dnbtop"><div class="dnbrate">${DNB_RATES.map(([l,v])=>`<button data-r="${v}">${l}</button>`).join('')}</div><span class="dnbbpm"></span><div class="dnbleds">${'<b></b>'.repeat(16)}</div></div>`+
+    mb.innerHTML=`<div class="dnb"><div class="dnbtop"><div class="dnbrate"><span class="dnbdl">DUCK</span>${[['Light','l'],['Med','m'],['Full','f']].map(([l,v])=>`<button data-r="${v}">${l}</button>`).join('')}<button data-auto="1" title="Duck automatically while a break plays">AUTO</button></div><span class="dnbbpm"></span><div class="dnbleds">${'<b></b>'.repeat(16)}</div></div>`+
       `<div class="dnbpads">${DNB_PADS.map(p=>`<div class="pad" data-d="${p.id}"><span>${p.l}</span><small>${p.s}</small></div>`).join('')}</div></div>`;
-    UI.dnbPads=[...mb.querySelectorAll('.dnbpads .pad')];UI.dnbRate=[...mb.querySelectorAll('.dnbrate button')];UI.dnbLeds=[...mb.querySelectorAll('.dnbleds b')];UI.dnbBpm=mb.querySelector('.dnbbpm');dn.led=-2;dn.shown=-1;
+    UI.dnbPads=[...mb.querySelectorAll('.dnbpads .pad')];UI.dnbRate=[...mb.querySelectorAll('.dnbrate button[data-r]')];UI.dnbAuto=mb.querySelector('.dnbrate button[data-auto]');UI.dnbLeds=[...mb.querySelectorAll('.dnbleds b')];UI.dnbBpm=mb.querySelector('.dnbbpm');dn.led=-2;dn.shown=-1;
     UI.dnbPads.forEach(p=>{let pid=null;const id=p.dataset.d;
       let y0=0,cur=id;
       p.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!=null)return;pid=e.pointerId;p.setPointerCapture(pid);y0=e.clientY;cur=id;dn.down.add(id);if(!ctx)ensureAudio().catch(er=>{audioErr=er;});dnbPress(id,true);});
@@ -3617,7 +3703,8 @@ const MODS={
         if(kind==='brk')dnbSetChop(0);if(kind==='roll'&&dn.rollShift){dn.rollShift=0;dnbPaint();}
         dnbPress(cur,false);};
       p.addEventListener('pointerup',end);p.addEventListener('pointercancel',end);p.addEventListener('contextmenu',e=>e.preventDefault());});
-    UI.dnbRate.forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',()=>setV('dnb','rate',b.dataset.r));});
+    UI.dnbRate.forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',()=>{setV('dnb','dkLvl',b.dataset.r);dnbDuck();});});
+    UI.dnbAuto.addEventListener('pointerdown',e=>e.stopPropagation());UI.dnbAuto.addEventListener('click',()=>{setV('dnb','duck',!getV('dnb','duck'));dnbDuck();});
     dnbPaint();
   }},
   gate:{name:'GATER',ic:'#00e0e0',c:'#38bdf8',latch:'gate',build(mb){
@@ -4318,10 +4405,26 @@ function frameAt(t){ // nearest remembered frame, or null if t is outside the hi
   return vframes[lo].c;
 }
 function resetFrames(){vframes.forEach(f=>vpool.push(f.c));vframes.length=0;vlive=null;vliveT=-1;vshow=null;vHi=null;}
-let seekLat=.15,vLastT=-1,vStuck=0;
+let seekLat=.15,vLastT=-1,vStuck=0,xfMix=null;
+function xfMixVideo(){ // during a fade: keep the incoming video in step with its song and blend it over the picture
+  const v=XF.nv;if(!v)return;const s=xfNow();if(!s||v.readyState<1)return;
+  const t=s.np/sr,started=s.k>0&&playing;
+  if(!started){if(!v.paused)v.pause();if(!v.seeking&&Math.abs(v.currentTime-t)>.05)v.currentTime=t;return;}
+  const r=Math.max(.0625,Math.min(4,XF.rate)),diff=v.currentTime-t;
+  if(v.paused)v.play().catch(()=>{});
+  if(Math.abs(diff)>.6&&!v.seeking)v.currentTime=t+.1;else{const want=Math.max(.0625,Math.min(4,r*(1-Math.max(-.2,Math.min(.2,diff*.8)))));if(Math.abs(v.playbackRate-want)>.01)v.playbackRate=want;}
+  if(v.readyState<2||!v.videoWidth)return;
+  const base=vHi||vshow,bw=base?(base.videoWidth||base.width):v.videoWidth,bh=base?(base.videoHeight||base.height):v.videoHeight;
+  const W=Math.min(640,bw),H=Math.max(1,Math.round(W*bh/bw));
+  if(!xfMix||xfMix.width!==W||xfMix.height!==H){xfMix=document.createElement('canvas');xfMix.width=W;xfMix.height=H;}
+  const g=xfMix.getContext('2d');g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(base)g.drawImage(base,0,0,W,H);
+  g.globalAlpha=Math.sin(s.k*Math.PI/2);g.drawImage(v,0,0,W,H);g.globalAlpha=1; // same curve as the sound
+  vshow=xfMix;vHi=xfMix;
+}
 function syncVideo(){
   if(analyser){if(!lvlBuf)lvlBuf=new Float32Array(1024);analyser.getFloatTimeDomainData(lvlBuf);let e=0;for(let i=0;i<1024;i+=4)e+=lvlBuf[i]*lvlBuf[i];vidLevel+=(Math.min(1,Math.sqrt(e/256)*3)-vidLevel)*.3;}
-  if(!vid||vid.readyState<1){vshow=null;vHi=null;return;}
+  if(!vid||vid.readyState<1){vshow=null;vHi=null;xfMixVideo();return;}
   const tgt=Math.max(0,(posQ+(playing?(performance.now()-posAt)/1000*rateR*sr:0))/sr-((ctx&&playing)?(ctx.outputLatency||0)+(ctx.baseLatency||0):0));
   // stutter / reverse: replay remembered frames instead of jumping the real video around
   if(playing&&(fx.stut.active||fx.rev.on)){
@@ -4357,6 +4460,7 @@ function syncVideo(){
   // only take frames the video has actually finished showing, so a jump never blanks the screen
   if(vid.readyState>=2&&!vid.seeking&&vid.currentTime!==vliveT)grabFrame();
   vshow=vlive;vHi=(vid.readyState>=2&&!vid.seeking)?vid:vlive;
+  xfMixVideo();
 }
 /* ---------- desktop video viewer ---------- */
 const vcan=$('#vcan');
