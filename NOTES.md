@@ -185,6 +185,31 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- trim-bracket grab zone (`hitHandle`) moved outward:
+  extra reach (8 px mouse / 26 px touch) is on the outside of each bracket;
+  inside, a bracket only grabs from its line and its drawn tab, so you can
+  seek right up to the end of the selection.
+- waveform follow: scrolling/zooming by hand sets `vFree`,
+  which stops the view chasing the playhead (it used to snap back after
+  1.5 s); following resumes once the playhead is inside the view.
+- waveform scrollbar 16 px (was 11) with the checkered
+  `--dither` track; invisible 6 px grab zone above the bar and thumb
+  (`::before`) so near misses don't move the selection; clock lifts above it.
+- font picker moved into the ? window; top menu is now one
+  row (Playlist, Layout, [Viewer], Vol, L-R — `#mix` wraps only below 170 px).
+  Rainbow switch `#tbRain` in the taskbar tray, kept in step with the viewer's
+  `.vrain` via `refreshVLock()`.
+- Rainbow (viewer menu) now tints every window: `body.rainbow`
+  adds a `::after` layer (mix-blend-mode: color, keeps brightness) to #app,
+  #viewer, #plist, #chaos, #taskbar and dialogs, each with its own speed
+  (`--k`), direction, phase (`--d`) and axis. One cycle = 8 beats of the heard
+  tempo (`--rbs`). Pointer-events none, so everything stays clickable.
+- "Load song…" removed (Playlist adds songs; tapping the
+  empty waveform opens the file picker; both warm up the audio engine). The
+  ? help button moved into the player's title bar. Taskbar always shown
+  (windows are 30 px shorter to make room) with buttons for re-mixer, Video
+  viewer (desktop; reopens it after ×) and Playlist; click = minimize /
+  restore, pressed-in = showing.
 - player and viewer minimize separately (`body.minApp` /
   `body.minView`, was one `body.min`); a Win98 `#taskbar` appears with a
   button per minimized window; clicking the sky restores both. Playlist is a

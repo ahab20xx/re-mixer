@@ -23,7 +23,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#008080;color:var(--txt);font-family:var(--font);-webkit-font-smoothing:none;font-smooth:never;font-size:12px}
 body{display:flex;justify-content:center;align-items:flex-start;overscroll-behavior:none;overflow:hidden}
-#app{width:100%;max-width:480px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:5px;background:var(--face);box-shadow:var(--win);
+#app{width:100%;max-width:480px;height:calc(100vh - 30px);height:calc(100dvh - 30px);display:flex;flex-direction:column;gap:5px;background:var(--face);box-shadow:var(--win);
 padding:calc(4px + env(safe-area-inset-top)) 5px calc(6px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;border-radius:0}
 /* generic win98 button */
@@ -45,13 +45,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #mix{flex:1;display:flex;gap:6px;min-width:0;padding:0 2px}
 #mix label{flex:1;min-width:0;display:flex;align-items:center;gap:3px;font-size:11px;padding:0!important;height:auto!important;box-shadow:none!important;background:none!important}
 #mix input{flex:1;min-width:30px}
-@media all{ /* sliders on their own row (the mixer window is narrow on phone and desktop) */
-  #menu{flex-wrap:wrap;row-gap:2px}
-  #mix{order:10;flex:1 0 100%;gap:14px;padding:2px 6px 3px}
-  #mix label{font-size:13px;gap:8px}
-  #mix input{height:26px}
-}
-#menu select{background:#fff;color:#000;box-shadow:var(--sunken);border:0;border-radius:0;padding:4px 3px;height:32px;font:inherit;font-size:13px;max-width:108px}
+#menu{flex-wrap:wrap;row-gap:2px}
+#mix{order:10;flex:1 1 170px;gap:10px;padding:0 4px} /* one row with the buttons; wraps only when there's under 170px left */
+#mix label{font-size:12px;gap:5px}
+#mix input{height:26px}
+@media (max-width:420px){#menu button{padding:0 10px}}
+#menu select,#about select{background:#fff;color:#000;box-shadow:var(--sunken);border:0;border-radius:0;padding:4px 3px;height:32px;font:inherit;font-size:13px;max-width:108px}
+.frow{display:flex;align-items:center;gap:8px;margin:0 8px 10px;font-size:12px}.frow select{flex:1;max-width:none!important}
 #menu .hint{color:var(--mut);font-size:11px}
 #file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 #loadBtn{display:inline-flex;align-items:center;cursor:pointer}
@@ -60,9 +60,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #wave{position:relative;height:78px;flex:0 0 auto;background:#000;box-shadow:var(--sunken);padding:2px;touch-action:none}
 #wave canvas{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
 /* pan the waveform while zoomed in; hidden when the whole song already fits */
-#wScroll{position:absolute;left:2px;right:2px;bottom:2px;height:11px;background:#c0c0c0;box-shadow:var(--sunken);display:none;z-index:3;touch-action:none}
+#wScroll{position:absolute;left:2px;right:2px;bottom:2px;height:16px;background:var(--dither);box-shadow:var(--sunken);display:none;z-index:3;touch-action:none} /* Win98 scrollbar: checkered track */
 #wScroll.on{display:block}
-#wThumb{position:absolute;top:1px;bottom:1px;min-width:14px;background:var(--face);box-shadow:var(--raised);cursor:grab}
+#wScroll::before,#wThumb::before{content:'';position:absolute;left:0;right:0;top:-6px;height:6px} /* invisible grab zone just above, so a near miss still catches the bar */
+#wThumb{position:absolute;top:1px;bottom:1px;min-width:24px;background:var(--face);box-shadow:var(--raised);cursor:grab}
+#wave:has(#wScroll.on) #time{bottom:24px} /* keep the clock above the scrollbar */
 #wThumb:active{cursor:grabbing}
 #waveMsg{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;color:#33ff66;font-size:12px;pointer-events:none;text-align:center;padding:0 12px}
 #time.recing{color:#ff3030!important}
@@ -214,20 +216,38 @@ radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,var(--vig,.4)) 100%
 #viewBtn.on{box-shadow:var(--sunken)!important;background:var(--dither)!important}
 @media (min-width:980px){
   body{gap:12px;padding:12px;box-sizing:border-box} /* a frame of sky around the windows */
-  #app,#viewer{height:calc(100vh - 24px)!important;height:calc(100dvh - 24px)!important}
+  #app,#viewer{height:calc(100vh - 54px)!important;height:calc(100dvh - 54px)!important} /* sky frame + taskbar */
   #viewBtn{display:inline-flex!important}
   body.noviewer #viewer{display:none}
   #viewer{display:flex;flex-direction:column;gap:3px;flex:1;max-width:1100px;height:100vh;height:100dvh;background:var(--face);box-shadow:var(--win);padding:4px 5px 6px;position:relative;z-index:1}
 }
 body.minView #viewer{transform:translateY(55vh) scale(.08);opacity:0;pointer-events:none}
 #viewer{transition:transform .28s ease-in,opacity .28s ease-in}
+/* Rainbow mode: every window gets its own drifting rainbow (speed, direction and phase differ per window, so it doesn't
+   read as one filter over the screen). 'color' blending keeps brightness, so text stays readable and black screens stay black. */
+body.rainbow #app::after,body.rainbow #viewer::after,body.rainbow #plist::after,body.rainbow #chaos::after,body.rainbow #taskbar::after,body.rainbow .sheetIn::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:9999;mix-blend-mode:color;opacity:var(--ro,.55);
+  background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);background-size:200% 100%;
+  animation:rbX calc(var(--rbs,4s)*var(--k,1)) linear infinite;animation-delay:calc(var(--rbs,4s)*var(--k,1)*var(--d,0)*-1);animation-direction:var(--dir,normal)}
+body.rainbow .sheetIn{position:relative}
+body.rainbow #viewer::after{--k:1.7;--d:.37;--dir:reverse;--ro:.45;background-image:linear-gradient(180deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);background-size:100% 200%;animation-name:rbY}
+body.rainbow #plist::after{--k:.65;--d:.6}
+body.rainbow #chaos::after{--k:1.25;--d:.82;--dir:reverse;background-image:linear-gradient(180deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);background-size:100% 200%;animation-name:rbY}
+body.rainbow #taskbar::after{--k:2.4;--d:.19;--dir:reverse}
+body.rainbow .sheetIn::after{--k:.9;--d:.45;background-image:linear-gradient(180deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);background-size:100% 200%;animation-name:rbY}
+@keyframes rbX{from{background-position:0% 0}to{background-position:100% 0}}
+@keyframes rbY{from{background-position:0 0%}to{background-position:0 100%}}
+@media (prefers-reduced-motion:reduce){body.rainbow *::after{animation:none!important}}
 /* taskbar: appears while a window is minimized; one button per minimized window */
-#taskbar{position:fixed;left:0;right:0;bottom:0;height:30px;z-index:90;background:var(--face);box-shadow:inset 0 1px #dfdfdf,inset 0 2px #fff;display:none;align-items:center;gap:4px;padding:2px 4px 0}
-body.minApp #taskbar,body.minView #taskbar{display:flex}
+#taskbar{position:fixed;left:0;right:0;bottom:0;height:30px;z-index:90;background:var(--face);box-shadow:inset 0 1px #dfdfdf,inset 0 2px #fff;display:flex;align-items:center;gap:4px;padding:2px 4px 0}
 #taskbar button{height:24px;min-width:0;max-width:240px;padding:0 8px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;background:var(--face);box-shadow:var(--raised);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #taskbar button svg{width:16px;height:16px;flex:none}
 #taskbar button span{overflow:hidden;text-overflow:ellipsis}
-body:not(.minApp) #taskbar [data-w=app],body:not(.minView) #taskbar [data-w=viewer]{display:none}
+.tray{margin-left:auto;display:flex;align-items:center;height:24px;padding:0 4px;box-shadow:var(--sunken)}
+#taskbar .tray button{max-width:none;width:24px;height:20px;padding:0;justify-content:center;box-shadow:none;background:none}
+#taskbar .tray button.on{box-shadow:var(--sunken);background:var(--dither)}
+#taskbar button.up{box-shadow:var(--sunken);background:var(--dither)} /* pressed in = window is showing */
+#taskbar button{flex:0 1 auto}
 @media (max-width:979px){#taskbar [data-w=viewer]{display:none!important}}
 #viewer .mbar{max-height:18px}
 #vbox{flex:1;min-height:0;position:relative;background:#000;box-shadow:var(--sunken);padding:2px;touch-action:none}
@@ -349,7 +369,7 @@ body.editing #edbar{display:flex}
 .plAdd{background:var(--face);box-shadow:var(--raised);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px}
 #plFile{display:none}
 #buildStamp{font-size:13px;text-align:center;margin:4px 8px 10px;padding:7px;background:#000;color:#33ff66;box-shadow:var(--sunken);font-family:var(--font);font-weight:700;user-select:text}
-#aboutBtn{width:22px;padding:0;font-weight:700}
+#aboutBtn{margin-right:2px}
 #sheetIn,.sheetIn{width:100%;max-width:400px;max-height:92vh;overflow:auto;background:var(--face);box-shadow:var(--win),4px 4px 0 #0006;padding:3px 3px 10px}
 #sheetIn h3,.sheetIn h3{margin:0 0 8px;font-size:12px;background:var(--title);color:#fff;height:20px;display:flex;align-items:center;padding:0 5px}
 #sheetIn p,.sheetIn p{margin:0 8px 10px;font-size:11px;color:#000}
@@ -370,14 +390,14 @@ body.editing #edbar{display:flex}
 <div id="desk"><div id="deskImg"></div></div>
 <div id="app">
   <div id="hdr">
-    <div class="tbar"><span class="ticon"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="1" y="3" width="14" height="1" fill="#1a1428"/><rect x="0" y="4" width="1" height="1" fill="#1a1428"/><rect x="1" y="4" width="13" height="1" fill="#19c3b8"/><rect x="14" y="4" width="1" height="1" fill="#0a7873"/><rect x="15" y="4" width="1" height="1" fill="#1a1428"/><rect x="0" y="5" width="1" height="1" fill="#1a1428"/><rect x="1" y="5" width="1" height="1" fill="#19c3b8"/><rect x="2" y="5" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="5" width="1" height="1" fill="#0a7873"/><rect x="15" y="5" width="1" height="1" fill="#1a1428"/><rect x="0" y="6" width="1" height="1" fill="#1a1428"/><rect x="1" y="6" width="1" height="1" fill="#19c3b8"/><rect x="2" y="6" width="3" height="1" fill="#ffffff"/><rect x="5" y="6" width="2" height="1" fill="#1a1428"/><rect x="7" y="6" width="3" height="1" fill="#ffffff"/><rect x="10" y="6" width="2" height="1" fill="#1a1428"/><rect x="12" y="6" width="2" height="1" fill="#ffffff"/><rect x="14" y="6" width="1" height="1" fill="#0a7873"/><rect x="15" y="6" width="1" height="1" fill="#1a1428"/><rect x="0" y="7" width="1" height="1" fill="#1a1428"/><rect x="1" y="7" width="1" height="1" fill="#19c3b8"/><rect x="2" y="7" width="2" height="1" fill="#ffffff"/><rect x="4" y="7" width="1" height="1" fill="#1a1428"/><rect x="7" y="7" width="1" height="1" fill="#1a1428"/><rect x="8" y="7" width="1" height="1" fill="#ffffff"/><rect x="9" y="7" width="1" height="1" fill="#1a1428"/><rect x="12" y="7" width="1" height="1" fill="#1a1428"/><rect x="13" y="7" width="1" height="1" fill="#ffffff"/><rect x="14" y="7" width="1" height="1" fill="#0a7873"/><rect x="15" y="7" width="1" height="1" fill="#1a1428"/><rect x="0" y="8" width="1" height="1" fill="#1a1428"/><rect x="1" y="8" width="1" height="1" fill="#19c3b8"/><rect x="2" y="8" width="3" height="1" fill="#ffffff"/><rect x="5" y="8" width="2" height="1" fill="#1a1428"/><rect x="7" y="8" width="3" height="1" fill="#ffffff"/><rect x="10" y="8" width="2" height="1" fill="#1a1428"/><rect x="12" y="8" width="2" height="1" fill="#ffffff"/><rect x="14" y="8" width="1" height="1" fill="#0a7873"/><rect x="15" y="8" width="1" height="1" fill="#1a1428"/><rect x="0" y="9" width="1" height="1" fill="#1a1428"/><rect x="1" y="9" width="1" height="1" fill="#19c3b8"/><rect x="2" y="9" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="9" width="1" height="1" fill="#0a7873"/><rect x="15" y="9" width="1" height="1" fill="#1a1428"/><rect x="0" y="10" width="1" height="1" fill="#1a1428"/><rect x="1" y="10" width="13" height="1" fill="#19c3b8"/><rect x="14" y="10" width="1" height="1" fill="#0a7873"/><rect x="15" y="10" width="1" height="1" fill="#1a1428"/><rect x="0" y="11" width="1" height="1" fill="#1a1428"/><rect x="1" y="11" width="3" height="1" fill="#19c3b8"/><rect x="4" y="11" width="8" height="1" fill="#0a7873"/><rect x="12" y="11" width="2" height="1" fill="#19c3b8"/><rect x="14" y="11" width="1" height="1" fill="#0a7873"/><rect x="15" y="11" width="1" height="1" fill="#1a1428"/><rect x="0" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="12" width="2" height="1" fill="#0a7873"/><rect x="3" y="12" width="1" height="1" fill="#1a1428"/><rect x="4" y="12" width="1" height="1" fill="#0a7873"/><rect x="5" y="12" width="1" height="1" fill="#1a1428"/><rect x="6" y="12" width="1" height="1" fill="#0a7873"/><rect x="7" y="12" width="2" height="1" fill="#1a1428"/><rect x="9" y="12" width="1" height="1" fill="#0a7873"/><rect x="10" y="12" width="1" height="1" fill="#1a1428"/><rect x="11" y="12" width="1" height="1" fill="#0a7873"/><rect x="12" y="12" width="1" height="1" fill="#1a1428"/><rect x="13" y="12" width="2" height="1" fill="#0a7873"/><rect x="15" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="13" width="6" height="1" fill="#1a1428"/><rect x="7" y="13" width="1" height="1" fill="#845230"/><rect x="8" y="13" width="7" height="1" fill="#1a1428"/><rect x="7" y="14" width="2" height="1" fill="#845230"/><rect x="10" y="14" width="3" height="1" fill="#845230"/><rect x="8" y="15" width="2" height="1" fill="#56321c"/><rect x="10" y="15" width="1" height="1" fill="#845230"/><rect x="12" y="15" width="2" height="1" fill="#56321c"/><rect x="14" y="15" width="1" height="1" fill="#845230"/></svg></span><span id="logo">re-mixer</span><span id="song">No song loaded</span><span class="tbtns"><i role="button" aria-label="Minimize">_</i><i role="button" aria-label="Maximize">□</i><i role="button" aria-label="Close">×</i></span></div>
-    <div id="menu"><label id="loadBtn" for="file" role="button">Load song…</label><button id="plBtn" title="Playlist: line up songs and change their order">Playlist</button><button id="editBtn">Layout</button><button id="viewBtn" title="Show or hide the big video viewer">Viewer</button><div id="mix"><label title="Volume">Vol<input id="vol" type="range" min="0" max="150" value="100" aria-label="Volume"></label><label title="Left / right pan">L·R<input id="pan" type="range" min="-100" max="100" value="0" aria-label="Pan"></label></div><select id="fontSel" aria-label="Font"><option value="pixel">Pixel font</option><option value="ms">MS Sans Serif</option><option value="gara">Garamond</option></select><button id="aboutBtn" title="Version and saved data">?</button></div>
+    <div class="tbar"><span class="ticon"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="1" y="3" width="14" height="1" fill="#1a1428"/><rect x="0" y="4" width="1" height="1" fill="#1a1428"/><rect x="1" y="4" width="13" height="1" fill="#19c3b8"/><rect x="14" y="4" width="1" height="1" fill="#0a7873"/><rect x="15" y="4" width="1" height="1" fill="#1a1428"/><rect x="0" y="5" width="1" height="1" fill="#1a1428"/><rect x="1" y="5" width="1" height="1" fill="#19c3b8"/><rect x="2" y="5" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="5" width="1" height="1" fill="#0a7873"/><rect x="15" y="5" width="1" height="1" fill="#1a1428"/><rect x="0" y="6" width="1" height="1" fill="#1a1428"/><rect x="1" y="6" width="1" height="1" fill="#19c3b8"/><rect x="2" y="6" width="3" height="1" fill="#ffffff"/><rect x="5" y="6" width="2" height="1" fill="#1a1428"/><rect x="7" y="6" width="3" height="1" fill="#ffffff"/><rect x="10" y="6" width="2" height="1" fill="#1a1428"/><rect x="12" y="6" width="2" height="1" fill="#ffffff"/><rect x="14" y="6" width="1" height="1" fill="#0a7873"/><rect x="15" y="6" width="1" height="1" fill="#1a1428"/><rect x="0" y="7" width="1" height="1" fill="#1a1428"/><rect x="1" y="7" width="1" height="1" fill="#19c3b8"/><rect x="2" y="7" width="2" height="1" fill="#ffffff"/><rect x="4" y="7" width="1" height="1" fill="#1a1428"/><rect x="7" y="7" width="1" height="1" fill="#1a1428"/><rect x="8" y="7" width="1" height="1" fill="#ffffff"/><rect x="9" y="7" width="1" height="1" fill="#1a1428"/><rect x="12" y="7" width="1" height="1" fill="#1a1428"/><rect x="13" y="7" width="1" height="1" fill="#ffffff"/><rect x="14" y="7" width="1" height="1" fill="#0a7873"/><rect x="15" y="7" width="1" height="1" fill="#1a1428"/><rect x="0" y="8" width="1" height="1" fill="#1a1428"/><rect x="1" y="8" width="1" height="1" fill="#19c3b8"/><rect x="2" y="8" width="3" height="1" fill="#ffffff"/><rect x="5" y="8" width="2" height="1" fill="#1a1428"/><rect x="7" y="8" width="3" height="1" fill="#ffffff"/><rect x="10" y="8" width="2" height="1" fill="#1a1428"/><rect x="12" y="8" width="2" height="1" fill="#ffffff"/><rect x="14" y="8" width="1" height="1" fill="#0a7873"/><rect x="15" y="8" width="1" height="1" fill="#1a1428"/><rect x="0" y="9" width="1" height="1" fill="#1a1428"/><rect x="1" y="9" width="1" height="1" fill="#19c3b8"/><rect x="2" y="9" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="9" width="1" height="1" fill="#0a7873"/><rect x="15" y="9" width="1" height="1" fill="#1a1428"/><rect x="0" y="10" width="1" height="1" fill="#1a1428"/><rect x="1" y="10" width="13" height="1" fill="#19c3b8"/><rect x="14" y="10" width="1" height="1" fill="#0a7873"/><rect x="15" y="10" width="1" height="1" fill="#1a1428"/><rect x="0" y="11" width="1" height="1" fill="#1a1428"/><rect x="1" y="11" width="3" height="1" fill="#19c3b8"/><rect x="4" y="11" width="8" height="1" fill="#0a7873"/><rect x="12" y="11" width="2" height="1" fill="#19c3b8"/><rect x="14" y="11" width="1" height="1" fill="#0a7873"/><rect x="15" y="11" width="1" height="1" fill="#1a1428"/><rect x="0" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="12" width="2" height="1" fill="#0a7873"/><rect x="3" y="12" width="1" height="1" fill="#1a1428"/><rect x="4" y="12" width="1" height="1" fill="#0a7873"/><rect x="5" y="12" width="1" height="1" fill="#1a1428"/><rect x="6" y="12" width="1" height="1" fill="#0a7873"/><rect x="7" y="12" width="2" height="1" fill="#1a1428"/><rect x="9" y="12" width="1" height="1" fill="#0a7873"/><rect x="10" y="12" width="1" height="1" fill="#1a1428"/><rect x="11" y="12" width="1" height="1" fill="#0a7873"/><rect x="12" y="12" width="1" height="1" fill="#1a1428"/><rect x="13" y="12" width="2" height="1" fill="#0a7873"/><rect x="15" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="13" width="6" height="1" fill="#1a1428"/><rect x="7" y="13" width="1" height="1" fill="#845230"/><rect x="8" y="13" width="7" height="1" fill="#1a1428"/><rect x="7" y="14" width="2" height="1" fill="#845230"/><rect x="10" y="14" width="3" height="1" fill="#845230"/><rect x="8" y="15" width="2" height="1" fill="#56321c"/><rect x="10" y="15" width="1" height="1" fill="#845230"/><rect x="12" y="15" width="2" height="1" fill="#56321c"/><rect x="14" y="15" width="1" height="1" fill="#845230"/></svg></span><span id="logo">re-mixer</span><span id="song">No song loaded</span><span class="tbtns"><i role="button" id="aboutBtn" aria-label="Help: version and saved data" title="Version and saved data">?</i><i role="button" aria-label="Minimize">_</i><i role="button" aria-label="Maximize">□</i><i role="button" aria-label="Close">×</i></span></div>
+    <div id="menu"><button id="plBtn" title="Playlist: line up songs and change their order">Playlist</button><button id="editBtn">Layout</button><button id="viewBtn" title="Show or hide the big video viewer">Viewer</button><div id="mix"><label title="Volume">Vol<input id="vol" type="range" min="0" max="150" value="100" aria-label="Volume"></label><label title="Left / right pan">L·R<input id="pan" type="range" min="-100" max="100" value="0" aria-label="Pan"></label></div></div>
     <input id="file" type="file" multiple accept="audio/*,video/*,.m4a,.webm,.opus,.mp3,.wav,.ogg,.flac,.aac,.mp4,.mov,.mkv,.m4v">
   </div>
 
   <div id="wave">
     <canvas id="wcan"></canvas>
-    <div id="waveMsg">Click “Load song…” to pick a song or video</div>
+    <div id="waveMsg">Tap here or open Playlist to add songs or videos</div>
     <div id="time">0:00 / 0:00</div>
     <div id="wScroll"><div id="wThumb"></div></div>
     <div id="zoomBtns"><button class="latch" id="zIn" title="Zoom in">+</button><button class="latch" id="zOut" title="Zoom out">−</button><button class="latch" id="zFit" title="Show whole song">⇔</button></div>
@@ -413,7 +433,7 @@ body.editing #edbar{display:flex}
 <div id="chaos"><div class="tbar"><span class="ticon"></span><span id="chTitle">Chaos toy</span><span style="flex:1"></span><span class="tbtns"><i id="chClose" role="button" aria-label="Close">✕</i></span></div>
   <canvas id="chCan"></canvas><div id="chInfo"></div>
   <div class="chbtns"><span>drag to spin · fling for chaos · double-click to scramble</span><button id="chLive" class="on" title="Play the effect while the toy spins">Live</button><button id="chScr">Scramble</button><button id="chReset">Reset</button></div></div>
-<div id="taskbar"><button data-w="app" title="Bring back the player"><span class="tbIco"></span><span id="tbApp">re-mixer</span></button><button data-w="viewer" title="Bring back the video viewer"><span class="tbIco"></span><span>Video viewer</span></button></div>
+<div id="taskbar"><button data-w="app" title="Bring back the player"><span class="tbIco"></span><span id="tbApp">re-mixer</span></button><button data-w="viewer" title="Bring back the video viewer"><span class="tbIco"></span><span>Video viewer</span></button><button data-w="plist" title="Show or hide the playlist"><span class="tbIco"></span><span>Playlist</span></button><span class="tray"><button id="tbRain" title="Rainbow: colour every window" aria-label="Rainbow"><svg viewBox="0 0 16 16"><path d="M1 13a7 7 0 0 1 14 0" fill="none" stroke="#f00" stroke-width="2"/><path d="M3 13a5 5 0 0 1 10 0" fill="none" stroke="#fc0" stroke-width="2"/><path d="M5 13a3 3 0 0 1 6 0" fill="none" stroke="#0c0" stroke-width="2"/><path d="M7 13a1 1 0 0 1 2 0" fill="none" stroke="#06f" stroke-width="2"/></svg></button></span></div>
 <div id="viewer">
   <div class="tbar"><span class="ticon"><svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" fill="#000" stroke="#fff" stroke-width="1"/><path d="M6.5 5.5v5l4-2.5z" fill="#33ff66"/></svg></span><span id="vTitle">Video viewer</span><span style="flex:1"></span><span class="tbtns"><i role="button" aria-label="Minimize">_</i><i role="button" aria-label="Maximize">□</i><i role="button" aria-label="Close">×</i></span></div>
   <div class="mbar" data-id="viewer"><button class="mi" data-j="0"></button><button class="mi" data-j="1"></button><button class="mi" data-j="2"></button><button class="mi" data-j="3"></button><button class="mi" data-j="4"></button><button class="mi" data-j="5"></button><span style="flex:1"></span><button class="mi vrain" title="Psychedelic: cycle the scope, grid and markers through rainbow colours"><i></i>Rainbow</button><span class="vsep"></span><button class="mi vlk" data-p="xy" title="Lock Pad A so touching the viewer doesn't move it"></button><button class="mi vlatch" data-p="xy" title="Pin Pad A's effects on"></button><label class="mi vcol" data-p="xy" title="Pad A scope colour in the viewer"><i></i><input type="color"></label><span class="vsep"></span><button class="mi vlk" data-p="xy2" title="Lock Pad B so touching the viewer doesn't move it"></button><button class="mi vlatch" data-p="xy2" title="Pin Pad B's effects on"></button><label class="mi vcol" data-p="xy2" title="Pad B scope colour in the viewer"><i></i><input type="color"></label></div>
@@ -458,6 +478,7 @@ body.editing #edbar{display:flex}
     <p>If this build stamp is older than the one you expect, the page you are looking at is a cached copy and the buttons below will fetch a fresh one.</p>
     <div id="buildStamp">build —</div>
     <p>Clearing saved data forgets your layout, every module setting and the saved tempo for this browser. The app itself is untouched.</p>
+    <div class="frow"><label for="fontSel">Font</label><select id="fontSel" aria-label="Font"><option value="pixel">Pixel font</option><option value="ms">MS Sans Serif</option><option value="gara">Garamond</option></select></div>
     <div class="srow"><button data-a="reload" style="grid-column:span 2">Reload fresh copy</button><button data-a="wipe" style="grid-column:span 2">Clear saved data</button></div>
     <div class="srow"><button data-a="close" style="grid-column:span 4">Close</button></div>
   </div>
@@ -921,7 +942,9 @@ document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state==='suspended')ctx
 
 /* ---------- loading ---------- */
 const msg=t=>{$('#waveMsg').textContent=t||'';};
-$('#loadBtn').addEventListener('pointerdown',()=>{ensureAudio().catch(e=>{audioErr=e;});});
+// phones only let audio start from a tap, so warm the engine up on the taps that add songs
+for(const s of ['#plBtn','.plAdd'])$(s).addEventListener('pointerdown',()=>{ensureAudio().catch(e=>{audioErr=e;});});
+$('#wave').addEventListener('click',e=>{if(lenS||PL.loading||e.target.closest('button'))return;ensureAudio().catch(er=>{audioErr=er;});$('#file').click();}); // empty waveform: pick songs
 // drag a file onto the page also works
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)loadFile(f);});
@@ -1334,12 +1357,12 @@ $('#sheet').addEventListener('click',e=>{
 });
 
 /* ---------- waveform ---------- */
-const BUILD='2026-11-29 04:00 UTC'; // bumped on every save, so a phone can prove which copy it is running
+const BUILD='2026-11-29 06:10 UTC'; // bumped on every save, so a phone can prove which copy it is running
 {
   const dlg=$('#about');
   $('#buildStamp').textContent='build '+BUILD;
   $('#waveMsg').innerHTML+=`<small style="flex:0 0 100%;text-align:center;margin-top:5px;opacity:.6">build ${BUILD}</small>`;
-  $('#aboutBtn').onclick=()=>dlg.classList.add('open');
+  $('#aboutBtn').onclick=e=>{e.stopPropagation();dlg.classList.add('open');};
   dlg.onclick=async e=>{
     const a=e.target.dataset&&e.target.dataset.a;
     if(!a){if(e.target===dlg)dlg.classList.remove('open');return;}
@@ -1360,7 +1383,7 @@ function fitCanvasCap(c,maxPx){ // like fitCanvas, but never more than maxPx pix
   const cw=c.clientWidth,ch=c.clientHeight,d=Math.min(devicePixelRatio||1,Math.sqrt(maxPx/Math.max(1,cw*ch))),w=Math.max(1,Math.round(cw*d)),h=Math.max(1,Math.round(ch*d));
   if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return d;}
 function fitCanvas(c){const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h;return true;}return false;}
-let vS=0,vE=1,vTouched=0,wScrollSync=()=>{};
+let vS=0,vE=1,vTouched=0,vFree=false,wScrollSync=()=>{}; // vFree: you moved the view yourself, so it stops following the playhead
 function drawWaveBase(){
   fitCanvas(wcan);const W=wcan.width,H=wcan.height;
   const fg=getV('wave','cFg'),fr=rgbOf(fg),span=vE-vS;
@@ -1385,7 +1408,7 @@ function setView(s0,e0,user){
   let sp=Math.max(minSpan,Math.min(1,e0-s0)),c=(s0+e0)/2;
   let ns=c-sp/2;ns=Math.max(0,Math.min(1-sp,ns));
   if(Math.abs(ns-vS)<1e-9&&Math.abs(ns+sp-vE)<1e-9)return;
-  vS=ns;vE=ns+sp;if(user)vTouched=performance.now();drawWaveBase();wScrollSync();
+  vS=ns;vE=ns+sp;if(user){vTouched=performance.now();vFree=true;}drawWaveBase();wScrollSync();
 }
 { // the waveform scrollbar: drag the thumb to slide the view, click the track to page across
   const bar=$('#wScroll'),th=$('#wThumb');let pid=null,grabX=0,grab0=0;
@@ -1425,7 +1448,9 @@ function drawWave(){
   if(peaks&&wBaseDim){
     const frac=dragX!=null?dragX:(lenS?heardPos()/lenS:0);
     // follow the playhead while zoomed in
-    if(playing&&span<1&&!wMode&&performance.now()-vTouched>1500&&(frac<vS||frac>vE-span*.04))setView(frac-span*.1,frac+span*.9);
+    // ...unless you moved the view yourself: it stays put until the playhead is back inside it (played into it, or you tapped there)
+    if(vFree&&performance.now()-vTouched>1500&&frac>=vS&&frac<vE-span*.04)vFree=false;
+    if(playing&&span<1&&!wMode&&!vFree&&performance.now()-vTouched>1500&&(frac<vS||frac>vE-span*.04))setView(frac-span*.1,frac+span*.9);
     const X=f=>(f-vS)/(vE-vS)*W;
     const px=Math.max(0,Math.min(W,X(frac)));
     g.drawImage(wBaseDim,0,0);
@@ -1480,10 +1505,12 @@ function nearPlayhead(e){ // is the pointer on the playhead line?
 }
 function hitHandle(e){ // which trim handle is under the pointer ('a','b' or null)
   if(!selOn||!lenS)return null;
-  const r=wave.getBoundingClientRect(),x=e.clientX-r.left,toX=f=>(f-vS)/(vE-vS)*r.width;
-  const xa=toX(trimA),xb=toX(trimB),tol=e.pointerType==='mouse'?8:26;
-  const dist=(x0,x1)=>x<x0?x0-x:x>x1?x-x1:0; // distance to the line + its tab
-  const dA=dist(xa-2,xa+TABW),dB=dist(xb-TABW,xb+2);
+  const r=wave.getBoundingClientRect(),x=e.clientX-r.left,toX=f=>(f-vS)/(vE-vS)*r.width,mouse=e.pointerType==='mouse';
+  const xa=toX(trimA),xb=toX(trimB),tol=mouse?8:26;
+  // the extra reach is on the OUTSIDE of each bracket (the dimmed part, where a tap can't seek anyway). On the inside a
+  // bracket only grabs from its line and its yellow tab, so you can still put the playhead right up against it.
+  const inTab=Math.abs(e.clientY-r.top-r.height/2)<=13+(mouse?0:6),inw=inTab?TABW+(mouse?0:4):(mouse?3:6); // exactly the drawn tab for a mouse, a little extra for a finger
+  const dA=x<xa?xa-x:x<=xa+inw?0:Infinity,dB=x>xb?x-xb:x>=xb-inw?0:Infinity;
   if(Math.min(dA,dB)>tol)return null;
   if(dA===dB)return x<(xa+xb)/2?'a':'b';
   return dA<dB?'a':'b';
@@ -4160,17 +4187,20 @@ const vCol=p=>rainOn()?hsl2hex((rainH()+(p==='xy'?0:35))%360,100,58):getV('viewe
 function refreshVLock(){
   $$('.vlk').forEach(b=>{const p=b.dataset.p,h=`<i style="background:${vCol(p)}"></i>${p==='xy'?'Pad A':'Pad B'}: ${vLock[p]?'Locked':'Live'}`;b.classList.toggle('on',!!vLock[p]);if(b.innerHTML!==h)b.innerHTML=h;});
   $$('.vlatch').forEach(b=>{if(!b.innerHTML)b.innerHTML=LOCK;b.classList.toggle('on',!!fx[b.dataset.p].latch);});
-  $('.vrain').classList.toggle('on',rainOn());
+  $('.vrain').classList.toggle('on',rainOn());document.body.classList.toggle('rainbow',rainOn());const tr=$('#tbRain');if(tr)tr.classList.toggle('on',rainOn()); // rainbow across every window
   $$('.vcol').forEach(l=>{const c=vCol(l.dataset.p);l.querySelector('i').style.background=c;const inp=l.querySelector('input');if(document.activeElement!==inp)inp.value=c;});
 }
 $$('.vlatch').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();toggleLatch(b.dataset.p);refreshVLock();}));
 $('.vrain').addEventListener('click',e=>{e.stopPropagation();setV('viewer','vrain',!rainOn());refreshVLock();});
+$('#tbRain').addEventListener('click',e=>{e.stopPropagation();setV('viewer','vrain',!rainOn());refreshVLock();});
 $$('.vcol input').forEach(inp=>{const p=inp.parentNode.dataset.p,k=p==='xy'?'vcA':'vcB';
   inp.addEventListener('input',()=>{setV('viewer',k,inp.value);refreshVLock();});});
 $$('.vcol').forEach(l=>l.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const inp=l.querySelector('input');inp.value=vCol(l.dataset.p);inp.click();}));
 setInterval(refreshVLock,300);
 $$('.vlk').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const p=b.dataset.p;vLock[p]=!vLock[p];store.set('remixer.vlock',vLock);refreshVLock();}));
 refreshVLock();
+// rainbow drift follows the music: one colour cycle every 8 beats of the tempo you hear
+setInterval(()=>{const s=(8*60/Math.max(40,bpm*speed)).toFixed(2)+'s';if(document.body.style.getPropertyValue('--rbs')!==s)document.body.style.setProperty('--rbs',s);},500);
 const livePads=()=>['xy','xy2'].filter(p=>!vLock[p]&&fxLive(p));
 { // fill-window mode: drag the picture around inside the frame (double-click to recenter).
   // pans with Shift-drag / right-drag, or a plain drag when both pads are locked
@@ -4693,9 +4723,23 @@ $('#recDiscard').onclick=()=>{recBlob=null;vidBlob=null;pcmL=[];pcmR=[];$('#recA
   tb.querySelector('[data-w=app] .tbIco').innerHTML=$('#app .ticon').innerHTML;tb.querySelector('[data-w=viewer] .tbIco').innerHTML=$('#viewer .ticon').innerHTML;
   function minimize(w){if(w==='app'){closePanel();closeMenu();}b0=null;$('#tbApp').textContent=$('#song').textContent&&lenS?'re-mixer · '+$('#song').textContent:'re-mixer';document.body.classList.add(MINC[w]);}
   function restore(w){document.body.classList.remove(MINC[w]);}
-  $$('#app .tbtns i').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();minimize('app');}));
+  $$('#app .tbtns i:not(#aboutBtn)').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();minimize('app');}));
   $$('#viewer .tbtns i:not(:last-child)').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();minimize('viewer');}));
-  tb.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();restore(b.dataset.w);}));
+  tb.querySelector('[data-w=plist] .tbIco').innerHTML='<svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" fill="#000" stroke="#fff"/><path d="M4 5.5h8M4 8h8M4 10.5h6" stroke="#33ff66"/></svg>';
+  // click a window's button: minimize it if it's showing, bring it back if it isn't
+  const shown=w=>w==='app'?!document.body.classList.contains('minApp'):w==='viewer'?!document.body.classList.contains('minView')&&!document.body.classList.contains('noviewer'):$('#plist').classList.contains('open');
+  tb.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation();const w=b.dataset.w;
+    if(w==='plist')$('#plBtn').click();
+    else if(shown(w))minimize(w);
+    else{if(w==='viewer'&&document.body.classList.contains('noviewer'))setViewer(true);restore(w);}
+    tbSync();
+  }));
+  function tbSync(){
+    tb.querySelectorAll('button').forEach(b=>b.classList.toggle('up',shown(b.dataset.w)));
+    const t=lenS&&$('#song').textContent?'re-mixer · '+$('#song').textContent:'re-mixer';if($('#tbApp').textContent!==t)$('#tbApp').textContent=t;
+  }
+  setInterval(tbSync,300);tbSync();
   desk.addEventListener('click',()=>{restore('app');restore('viewer');});
 })();
 {
