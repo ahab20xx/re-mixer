@@ -185,6 +185,13 @@ Read the diffs, not the subject lines.
 
 Newest first. All of this is in `main`.
 
+- Viewer menu button removed (taskbar's Video viewer button does it). Tray
+  Rainbow button is a plain raised button, pressed only when on. Drum & bass
+  breaks line up with the song's bars: `detectBar` scores which beat is "1"
+  (bright hits on 2 and 4, kick on 1) at decode → `barOff`; drums count from
+  `dnbO()` instead of `offSec`. Windows come to the front when touched or
+  dragged (z 20–79; dialogs 86, taskbar 90, menus 95). Rainbow also covers
+  the sky (`#desk`), with the clouds inverted.
 - saved sets. Each playlist item keeps `cfg` (trimA/B,
   selOn, bpm, off, speed) captured on leaving the song (`songCapture`) and put
   back on load (`songRestore`), plus optional pinned effects `fx` (✦). Tempo:

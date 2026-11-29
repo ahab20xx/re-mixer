@@ -226,12 +226,13 @@ body.minView #viewer{transform:translateY(55vh) scale(.08);opacity:0;pointer-eve
 /* Rainbow mode: every window gets its own drifting rainbow, moved by script (so it runs even with Windows animations off).
    ::after recolours the window ('color' blend keeps brightness, so text stays readable); ::before adds punch, a flash on
    that window's beat of the bar and a glint that sweeps across. Speed, direction, phase and flash beat differ per window. */
-body.rainbow #app::after,body.rainbow #viewer::after,body.rainbow #plist::after,body.rainbow #chaos::after,body.rainbow #taskbar::after,body.rainbow .sheetIn::after,body.rainbow #mpop::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:9999;mix-blend-mode:color;opacity:.8;
+body.rainbow #desk::after,body.rainbow #app::after,body.rainbow #viewer::after,body.rainbow #plist::after,body.rainbow #chaos::after,body.rainbow #taskbar::after,body.rainbow .sheetIn::after,body.rainbow #mpop::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:9999;mix-blend-mode:color;opacity:.8;
   background:linear-gradient(var(--ra,90deg),#ff1a1a,#ffd400,#22ff22,#00f0ff,#2a5bff,#ff22e6,#ff1a1a,#ffd400,#22ff22,#00f0ff,#2a5bff,#ff22e6,#ff1a1a);background-size:var(--bs,200% 100%);background-position:var(--rx,0%) var(--ry,0%)}
-body.rainbow #app::before,body.rainbow #viewer::before,body.rainbow #plist::before,body.rainbow #chaos::before,body.rainbow #taskbar::before,body.rainbow .sheetIn::before,body.rainbow #mpop::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:9998;mix-blend-mode:overlay;opacity:var(--rf,.3);
+body.rainbow #desk::before,body.rainbow #app::before,body.rainbow #viewer::before,body.rainbow #plist::before,body.rainbow #chaos::before,body.rainbow #taskbar::before,body.rainbow .sheetIn::before,body.rainbow #mpop::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:9998;mix-blend-mode:overlay;opacity:var(--rf,.3);
   background:linear-gradient(115deg,transparent calc(var(--gx,-60%) - 10%),rgba(255,255,255,.95) var(--gx,-60%),transparent calc(var(--gx,-60%) + 10%)),linear-gradient(var(--ra,90deg),#ff1a1a,#ffd400,#22ff22,#00f0ff,#2a5bff,#ff22e6,#ff1a1a,#ffd400,#22ff22,#00f0ff,#2a5bff,#ff22e6,#ff1a1a);
   background-size:100% 100%,var(--bs,200% 100%);background-position:0 0,var(--rx,0%) var(--ry,0%)}
 body.rainbow .sheetIn{position:relative}
+body.rainbow #deskImg{filter:invert(1) saturate(1.6) contrast(1.1)} /* the sky turns inside out under the rainbow */
 body.rainbow #viewer,body.rainbow #chaos,body.rainbow .sheetIn,body.rainbow #mpop{--ra:180deg;--bs:100% 200%}
 /* lit pads and the drum steps show their own colours above the wash */
 body.rainbow .pad.on{position:relative;z-index:10000;animation:padRb calc(var(--rbs,4s)/2) linear infinite}
@@ -245,9 +246,10 @@ body.rainbow .dnbleds b.now{background:hsl(var(--h) 100% 62%);box-shadow:0 0 6px
 #taskbar button{height:24px;min-width:0;max-width:240px;padding:0 8px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;background:var(--face);box-shadow:var(--raised);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #taskbar button svg{width:16px;height:16px;flex:none}
 #taskbar button span{overflow:hidden;text-overflow:ellipsis}
-.tray{margin-left:auto;display:flex;align-items:center;height:24px;padding:0 4px;box-shadow:var(--sunken)}
-#taskbar .tray button{max-width:none;width:24px;height:20px;padding:0;justify-content:center;box-shadow:none;background:none}
-#taskbar .tray button.on{box-shadow:var(--sunken);background:var(--dither)}
+.tray{margin-left:auto;display:flex;align-items:center;height:24px;padding:0 2px}
+#taskbar .tray button{max-width:none;width:30px;height:24px;padding:0;justify-content:center;box-shadow:var(--raised);background:var(--face)}
+#taskbar .tray button.on{box-shadow:var(--sunken);background:var(--face)}
+#taskbar .tray button.on svg{transform:translate(1px,1px)}
 .tbHide{display:none!important}
 #taskbar button.tbdrag{opacity:.75;position:relative;z-index:2}
 #taskbar button.up{box-shadow:var(--sunken);background:var(--dither)} /* pressed in = window is showing */
@@ -280,7 +282,7 @@ body.rainbow .dnbleds b.now{background:hsl(var(--h) 100% 62%);box-shadow:0 0 6px
 .mbar::-webkit-scrollbar{display:none}
 .mi{font-size:11px;padding:0 5px;white-space:nowrap;line-height:18px;flex:0 0 auto}
 .mi:hover,.mi.open{background:#000080;color:#fff}
-#mpop{position:fixed;z-index:9;display:none;flex-direction:column;background:var(--face);box-shadow:var(--win),2px 2px 0 #0006;padding:3px;min-width:120px;max-height:70vh;overflow:auto}
+#mpop{position:fixed;z-index:95;display:none;flex-direction:column;background:var(--face);box-shadow:var(--win),2px 2px 0 #0006;padding:3px;min-width:120px;max-height:70vh;overflow:auto}
 #mpop.open{display:flex}
 #mpop button{display:flex;align-items:center;text-align:left;padding:6px 18px 6px 2px;font-size:12px;white-space:nowrap}
 #mpop button i{width:16px;font-style:normal;text-align:center}
@@ -341,7 +343,7 @@ body.editing #edbar{display:flex}
 #edbar button{height:30px;font-size:11px;padding:0 2px}
 #edbar button:disabled{color:#808080;text-shadow:1px 1px #fff;pointer-events:none}
 /* dialogs */
-#sheet,#picker,#recDlg,#about{position:fixed;inset:0;background:#0003;display:none;align-items:center;justify-content:center;z-index:5;padding:10px}
+#sheet,#picker,#recDlg,#about{position:fixed;inset:0;background:#0003;display:none;align-items:center;justify-content:center;z-index:86;padding:10px}
 #sheet.open,#picker.open,#recDlg.open,#about.open{display:flex}
 #plist{display:none;position:fixed;z-index:81;width:400px;max-width:96vw;left:50%;top:60px}
 #plist.open{display:block}
@@ -409,7 +411,7 @@ body.editing #edbar{display:flex}
 <div id="app">
   <div id="hdr">
     <div class="tbar"><span class="ticon"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="1" y="3" width="14" height="1" fill="#1a1428"/><rect x="0" y="4" width="1" height="1" fill="#1a1428"/><rect x="1" y="4" width="13" height="1" fill="#19c3b8"/><rect x="14" y="4" width="1" height="1" fill="#0a7873"/><rect x="15" y="4" width="1" height="1" fill="#1a1428"/><rect x="0" y="5" width="1" height="1" fill="#1a1428"/><rect x="1" y="5" width="1" height="1" fill="#19c3b8"/><rect x="2" y="5" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="5" width="1" height="1" fill="#0a7873"/><rect x="15" y="5" width="1" height="1" fill="#1a1428"/><rect x="0" y="6" width="1" height="1" fill="#1a1428"/><rect x="1" y="6" width="1" height="1" fill="#19c3b8"/><rect x="2" y="6" width="3" height="1" fill="#ffffff"/><rect x="5" y="6" width="2" height="1" fill="#1a1428"/><rect x="7" y="6" width="3" height="1" fill="#ffffff"/><rect x="10" y="6" width="2" height="1" fill="#1a1428"/><rect x="12" y="6" width="2" height="1" fill="#ffffff"/><rect x="14" y="6" width="1" height="1" fill="#0a7873"/><rect x="15" y="6" width="1" height="1" fill="#1a1428"/><rect x="0" y="7" width="1" height="1" fill="#1a1428"/><rect x="1" y="7" width="1" height="1" fill="#19c3b8"/><rect x="2" y="7" width="2" height="1" fill="#ffffff"/><rect x="4" y="7" width="1" height="1" fill="#1a1428"/><rect x="7" y="7" width="1" height="1" fill="#1a1428"/><rect x="8" y="7" width="1" height="1" fill="#ffffff"/><rect x="9" y="7" width="1" height="1" fill="#1a1428"/><rect x="12" y="7" width="1" height="1" fill="#1a1428"/><rect x="13" y="7" width="1" height="1" fill="#ffffff"/><rect x="14" y="7" width="1" height="1" fill="#0a7873"/><rect x="15" y="7" width="1" height="1" fill="#1a1428"/><rect x="0" y="8" width="1" height="1" fill="#1a1428"/><rect x="1" y="8" width="1" height="1" fill="#19c3b8"/><rect x="2" y="8" width="3" height="1" fill="#ffffff"/><rect x="5" y="8" width="2" height="1" fill="#1a1428"/><rect x="7" y="8" width="3" height="1" fill="#ffffff"/><rect x="10" y="8" width="2" height="1" fill="#1a1428"/><rect x="12" y="8" width="2" height="1" fill="#ffffff"/><rect x="14" y="8" width="1" height="1" fill="#0a7873"/><rect x="15" y="8" width="1" height="1" fill="#1a1428"/><rect x="0" y="9" width="1" height="1" fill="#1a1428"/><rect x="1" y="9" width="1" height="1" fill="#19c3b8"/><rect x="2" y="9" width="12" height="1" fill="#ff5fa2"/><rect x="14" y="9" width="1" height="1" fill="#0a7873"/><rect x="15" y="9" width="1" height="1" fill="#1a1428"/><rect x="0" y="10" width="1" height="1" fill="#1a1428"/><rect x="1" y="10" width="13" height="1" fill="#19c3b8"/><rect x="14" y="10" width="1" height="1" fill="#0a7873"/><rect x="15" y="10" width="1" height="1" fill="#1a1428"/><rect x="0" y="11" width="1" height="1" fill="#1a1428"/><rect x="1" y="11" width="3" height="1" fill="#19c3b8"/><rect x="4" y="11" width="8" height="1" fill="#0a7873"/><rect x="12" y="11" width="2" height="1" fill="#19c3b8"/><rect x="14" y="11" width="1" height="1" fill="#0a7873"/><rect x="15" y="11" width="1" height="1" fill="#1a1428"/><rect x="0" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="12" width="2" height="1" fill="#0a7873"/><rect x="3" y="12" width="1" height="1" fill="#1a1428"/><rect x="4" y="12" width="1" height="1" fill="#0a7873"/><rect x="5" y="12" width="1" height="1" fill="#1a1428"/><rect x="6" y="12" width="1" height="1" fill="#0a7873"/><rect x="7" y="12" width="2" height="1" fill="#1a1428"/><rect x="9" y="12" width="1" height="1" fill="#0a7873"/><rect x="10" y="12" width="1" height="1" fill="#1a1428"/><rect x="11" y="12" width="1" height="1" fill="#0a7873"/><rect x="12" y="12" width="1" height="1" fill="#1a1428"/><rect x="13" y="12" width="2" height="1" fill="#0a7873"/><rect x="15" y="12" width="1" height="1" fill="#1a1428"/><rect x="1" y="13" width="6" height="1" fill="#1a1428"/><rect x="7" y="13" width="1" height="1" fill="#845230"/><rect x="8" y="13" width="7" height="1" fill="#1a1428"/><rect x="7" y="14" width="2" height="1" fill="#845230"/><rect x="10" y="14" width="3" height="1" fill="#845230"/><rect x="8" y="15" width="2" height="1" fill="#56321c"/><rect x="10" y="15" width="1" height="1" fill="#845230"/><rect x="12" y="15" width="2" height="1" fill="#56321c"/><rect x="14" y="15" width="1" height="1" fill="#845230"/></svg></span><span id="logo">re-mixer</span><span id="song">No song loaded</span><span class="tbtns"><i role="button" id="aboutBtn" aria-label="Help: version and saved data" title="Version and saved data">?</i><i role="button" aria-label="Minimize">_</i><i role="button" aria-label="Maximize">□</i><i role="button" aria-label="Close">×</i></span></div>
-    <div id="menu"><button id="editBtn">Layout</button><button id="viewBtn" title="Show or hide the big video viewer">Viewer</button><div id="mix"><label title="Volume">Vol<input id="vol" type="range" min="0" max="150" value="100" aria-label="Volume"></label><label title="Left / right pan">L·R<input id="pan" type="range" min="-100" max="100" value="0" aria-label="Pan"></label></div></div>
+    <div id="menu"><button id="editBtn">Layout</button><div id="mix"><label title="Volume">Vol<input id="vol" type="range" min="0" max="150" value="100" aria-label="Volume"></label><label title="Left / right pan">L·R<input id="pan" type="range" min="-100" max="100" value="0" aria-label="Pan"></label></div></div>
     <input id="file" type="file" multiple accept="audio/*,video/*,.m4a,.webm,.opus,.mp3,.wav,.ogg,.flac,.aac,.mp4,.mov,.mkv,.m4v">
   </div>
 
@@ -1000,14 +1002,32 @@ async function decodeSong(file,say){
   try{buf=await ctx.decodeAudioData(await file.arrayBuffer());}catch(e){return null;}
   if(say)say('Finding the tempo…');
   await new Promise(r=>setTimeout(r,30));
-  const pk=computePeaks(buf,Math.max(1600,Math.min(200000,Math.floor(buf.length/48)))),t=detectTempo(buf);
+  const pk=computePeaks(buf,Math.max(1600,Math.min(200000,Math.floor(buf.length/48)))),t=detectTempo(buf),bar=detectBar(buf,t);
   const keepAna=songAna,key=analyzeSong(buf),ana=songAna;songAna=keepAna; // analysis waits until this song is the one playing
   // stored as 16-bit (CD quality): half the memory of 32-bit floats, so a phone is less keen to throw the page away when minimized
   const toI16=c=>{const s=buf.getChannelData(c),o=new Int16Array(s.length);for(let i=0;i<s.length;i++){const x=s[i];o[i]=x>=1?32767:x<=-1?-32767:Math.round(x*32767);}return o;};
   const L=toI16(0),R=buf.numberOfChannels>1?toI16(1):null;
-  return {file,pk,t,key,ana,len:buf.length,L,R};
+  return {file,pk,t,key,ana,bar,len:buf.length,L,R};
 }
-function useSong(d){peaks=d.pk;vS=0;vE=1;detected=d.t;bpm=d.t.bpm;offSec=d.t.off;songKey=d.key;songAna=d.ana;lenS=d.len;}
+// which beat of the bar is "1": bright hits (snares, claps) on beats 2 and 4, the kick on 1 — scored over the whole song
+function detectBar(buf,t){
+  try{
+    const s=buf.sampleRate,a=buf.getChannelData(0),n=a.length,spb=60/t.bpm*s,o0=t.off*s,W=Math.round(.06*s),k=1-Math.exp(-2*Math.PI*150/s);
+    const total=Math.floor((n-o0-W)/spb);if(total<16)return 0;const step=Math.max(1,Math.floor(total/600));
+    const hf=[0,0,0,0],lf=[0,0,0,0];
+    for(let b=0;b<total;b+=step){
+      const i0=Math.round(o0+b*spb);if(i0<200)continue;let h=0,l=0,lp=0;
+      for(let i=i0-200;i<i0;i++)lp+=(a[i]-lp)*k; // settle the low-pass first
+      for(let i=i0;i<i0+W;i++){const x=a[i];h+=Math.abs(x-a[i-1]);lp+=(x-lp)*k;l+=lp*lp;}
+      hf[b%4]+=h;lf[b%4]+=l;
+    }
+    const mh=(hf[0]+hf[1]+hf[2]+hf[3])/4||1,ml=(lf[0]+lf[1]+lf[2]+lf[3])/4||1;let best=0,bs=-1e9;
+    for(let p=0;p<4;p++){const sc=(hf[(p+1)%4]+hf[(p+3)%4]-hf[p]-hf[(p+2)%4])/mh+.5*(lf[p]-lf[(p+1)%4]-lf[(p+3)%4]+lf[(p+2)%4]*0)/ml;if(sc>bs){bs=sc;best=p;}}
+    return best;
+  }catch(e){return 0;}
+}
+let barOff=0; // beats from the grid's first beat to the song's beat 1
+function useSong(d){peaks=d.pk;vS=0;vE=1;detected=d.t;bpm=d.t.bpm;offSec=d.t.off;songKey=d.key;songAna=d.ana;lenS=d.len;barOff=d.bar||0;}
 async function loadFile(file){
   try{
     await ensureAudio();
@@ -1522,7 +1542,7 @@ $('#sheet').addEventListener('click',e=>{
 });
 
 /* ---------- waveform ---------- */
-const BUILD='2026-11-29 07:15 UTC'; // bumped on every save, so a phone can prove which copy it is running
+const BUILD='2026-11-29 07:45 UTC'; // bumped on every save, so a phone can prove which copy it is running
 {
   const dlg=$('#about');
   $('#buildStamp').textContent='build '+BUILD;
@@ -3328,13 +3348,14 @@ function dnbBase(){
   if(playing&&lenS){dn.free=null;return posCt!=null?[posS,posCt]:[posS+(performance.now()-posAt)/1000*sr,now];}
   if(!dn.free)dn.free=[posS,now];return dn.free;
 }
+const dnbO=()=>(offSec+barOff*60/bpm)*sr; // where the song's bars start: breaks line up with its beat 1
 const dnbR=()=>playing&&lenS?Math.max(.05,ghostR):speed; // how fast the song timeline runs
 const dnbBusy=()=>!!(dn.brk||dn.on.sr||dn.on.hr);
 function dnbSched(){
   if(!ctx)return;
   if(!dnbBusy()){dn.next=null;dn.rollNext={};return;}
   if(!dnbInit())return;
-  const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),beat=60/(bpm*dnbMult())*sr,stepS=beat/4,rel=p0-offSec*sr,look=.07;
+  const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),beat=60/(bpm*dnbMult())*sr,stepS=beat/4,rel=p0-dnbO(),look=.07;
   const tAt=s=>t0+(s-rel)/(sr*R), // audio time of a grid position (in song samples from the first beat)
     relNow=rel+(now-t0)*sr*R;   // where the timeline is right now (the base can be stamped earlier)
   if(dn.brk){
@@ -3414,7 +3435,7 @@ function dnbReese(on){
 }
 function dnbSub(){ // 808-style drop on the next 16th: an octave above the key, sliding down
   if(!dnbInit())return;
-  const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),stepS=60/(bpm*dnbMult())/4*sr,beat=stepS*4/(sr*R),rel=p0-offSec*sr;
+  const now=ctx.currentTime,[p0,t0]=dnbBase(),R=dnbR(),stepS=60/(bpm*dnbMult())/4*sr,beat=stepS*4/(sr*R),rel=p0-dnbO();
   const T=Math.max(now+.005,t0+((Math.floor((rel+(now-t0)*sr*R)/stepS)+1)*stepS-rel)/(sr*R)),f=dnbRoot(),o=ctx.createOscillator(),g=ctx.createGain();
   o.frequency.setValueAtTime(f*2,T);o.frequency.exponentialRampToValueAtTime(f,T+beat*.75);
   g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.5,T+.005);g.gain.setTargetAtTime(0,T+beat*1.2,beat*.5);
@@ -3458,7 +3479,7 @@ function dnbPaint(){
 }
 function dnbTick(){ // step lights + the drums' tempo readout, from the animation loop
   if(!UI.dnbLeds)return;let i=-1;
-  if(ctx&&dn.ready&&dnbBusy()){const [p0,t0]=dnbBase(),st=60/(bpm*dnbMult())*sr/4,lat=(ctx.outputLatency||0)+(ctx.baseLatency||0),rel=p0+(ctx.currentTime-lat-t0)*sr*dnbR()-offSec*sr;i=((Math.floor(rel/st)%16)+16)%16;}
+  if(ctx&&dn.ready&&dnbBusy()){const [p0,t0]=dnbBase(),st=60/(bpm*dnbMult())*sr/4,lat=(ctx.outputLatency||0)+(ctx.baseLatency||0),rel=p0+(ctx.currentTime-lat-t0)*sr*dnbR()-dnbO();i=((Math.floor(rel/st)%16)+16)%16;}
   if(i!==dn.led){dn.led=i;UI.dnbLeds.forEach((b,j)=>b.classList.toggle('now',j===i));}
   const t=Math.round(bpm*speed*dnbMult());if(t!==dn.shown){dn.shown=t;UI.dnbBpm.textContent=t+' BPM';}
 }
@@ -4339,9 +4360,9 @@ function syncVideo(){
 }
 /* ---------- desktop video viewer ---------- */
 const vcan=$('#vcan');
-function setViewer(on){document.body.classList.toggle('noviewer',!on);$('#viewBtn').classList.toggle('on',on);store.set('remixer.viewer',on);}
+function setViewer(on){document.body.classList.toggle('noviewer',!on);store.set('remixer.viewer',on);}
 setViewer(store.get('remixer.viewer',true));
-$('#viewBtn').onclick=()=>setViewer(document.body.classList.contains('noviewer'));
+
 $('#viewer .tbtns i:last-child').addEventListener('click',e=>{e.stopPropagation();setViewer(false);});
 const vPan=store.get('remixer.vpan',{x:0,y:0}),vOver={x:0,y:0};
 // the big viewer is a touch pad too: it drives every pad that isn't locked (lock buttons on its menu bar)
@@ -4367,9 +4388,19 @@ $$('.vcol').forEach(l=>l.addEventListener('click',e=>{e.preventDefault();e.stopP
 setInterval(refreshVLock,300);
 $$('.vlk').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const p=b.dataset.p;vLock[p]=!vLock[p];store.set('remixer.vlock',vLock);refreshVLock();}));
 refreshVLock();
+// the window you touch or drag comes to the front, like Windows (the taskbar, menus and dialogs stay above them all)
+{
+  const W=['#app','#viewer','#plist','#chaos'];let top=20;
+  const front=el=>{if(+el.style.zIndex===top)return;top++;
+    if(top>79){const els=W.map(s=>document.querySelector(s)).filter(Boolean).sort((a,b)=>(+a.style.zIndex||0)-(+b.style.zIndex||0));top=19;els.forEach(e=>{e.style.zIndex=++top;});}
+    el.style.zIndex=top;};
+  W.forEach(s=>{const el=document.querySelector(s);if(!el)return;el.style.zIndex=++top;el.addEventListener('pointerdown',()=>front(el),true);});
+  const plb=$('#taskbar [data-w=plist]');if(plb)plb.addEventListener('click',()=>{const el=$('#plist');if(el.classList.contains('open'))front(el);});
+  const ch=$('#chaos');new MutationObserver(()=>{if(ch.style.display==='block')front(ch);}).observe(ch,{attributes:true,attributeFilter:['style']});
+}
 // rainbow drift follows the music: one colour cycle every 8 beats of the tempo you hear
 { // per window: [selector, slowness, phase, axis, direction]
-  const RBW=[['#app',1,0,'x',1],['#viewer',1.7,.37,'y',-1],['#plist',.65,.6,'x',1],['#chaos',1.25,.82,'y',-1],['#taskbar',2.4,.19,'x',-1],['#mpop',.8,.5,'y',1]];
+  const RBW=[['#desk',3.1,.71,'x',-1],['#app',1,0,'x',1],['#viewer',1.7,.37,'y',-1],['#plist',.65,.6,'x',1],['#chaos',1.25,.82,'y',-1],['#taskbar',2.4,.19,'x',-1],['#mpop',.8,.5,'y',1]];
   let last=0;
   const frame=now=>{
     requestAnimationFrame(frame);
