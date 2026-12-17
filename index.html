@@ -148,7 +148,7 @@ font-weight:700;font-size:13px;letter-spacing:.3px;touch-action:none;text-align:
 .thleds{flex:1;display:grid;grid-template-columns:repeat(16,1fr);gap:2px;min-width:0}
 .thleds b{height:10px;background:#2a1400;box-shadow:var(--sunken)}.thleds b:nth-child(4n+1){background:#5a3210}.thleds b.now{background:#ffb35c}
 .thbpm{font-size:11px;font-weight:700;white-space:nowrap;min-width:48px;text-align:right}
-.thtabs,.thkits{display:grid;gap:2px;flex:none}.thtabs{grid-template-columns:repeat(var(--n,6),1fr)}.thkits{grid-template-columns:repeat(5,1fr)}
+.thtabs,.thkits{display:grid;gap:2px;flex:none}.thtabs{grid-template-columns:repeat(min(var(--n,4),4),1fr)}.thkits{grid-template-columns:repeat(var(--k,5),1fr)}
 .th button{min-width:0;min-height:0;padding:0 2px;height:24px;font-size:11px;font-weight:700;background:var(--face);box-shadow:var(--raised);color:#000;white-space:nowrap;overflow:hidden;touch-action:manipulation}
 .thkits button{height:20px}.thtabs button{font-size:10.5px;letter-spacing:-.2px}
 .thkits .dirty{background:#b3a791}
@@ -165,14 +165,20 @@ font-weight:700;font-size:13px;letter-spacing:.3px;touch-action:none;text-align:
 .thgrid em{display:none;position:absolute;right:4px;top:3px;font-style:normal;font-size:10px;font-weight:400;color:#404040}
 @media (hover:hover) and (pointer:fine){.np .thgrid em{display:block}}
 .thgrid .pad.pend{animation:none;background:repeating-linear-gradient(45deg,#d9a066 0 6px,var(--face) 6px 12px)}
+.thbell,.thbsp{display:flex;gap:3px;flex:none;align-items:stretch}.thbell button{flex:0 0 48px;height:30px}.thbsp span{font-size:10px;font-weight:700;align-self:center;padding:0 3px;white-space:nowrap}.thbsp button{flex:1}
+.thbell button.sel,.thbsp button.sel{box-shadow:var(--sunken);background:#ffd27a}
+.thstrip{flex:1;position:relative;height:30px;background:#1c0f04;box-shadow:var(--sunken);touch-action:none;cursor:ew-resize;min-width:0;overflow:hidden}
+.thstrip i{position:absolute;left:50%;top:3px;bottom:3px;width:1px;background:#ffb35c88}.thstrip b{position:absolute;top:3px;bottom:3px;width:14px;margin-left:-7px;background:var(--face);box-shadow:var(--raised);z-index:1}.thstrip b.on{background:#ffd27a}
+.thstrip span{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:700;color:#ffb35c;pointer-events:none;white-space:nowrap}
 .thopt{display:flex;gap:6px;flex:none}.thopt span{display:flex;gap:2px;flex:1;min-width:0}.thopt button{flex:1 1 auto;font-size:10px;padding:0 3px}
 .thopt button.sel{box-shadow:var(--sunken);background:var(--dither)}.thopt button[data-one]:active{box-shadow:var(--sunken)}
 .slot.narrow .thtabs{grid-template-columns:repeat(3,1fr)}.slot.narrow .thopt{flex-direction:column;gap:2px}
 @media (max-width:520px){.thopt{flex-direction:column;gap:3px}.thkits button{height:24px}.thopt button{font-size:11px}}
-@media (max-width:400px){.thtabs{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:400px){.thkits button{font-size:10px;letter-spacing:-.4px;padding:0}}
 .slot.short .th small{display:none}
 .thx{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;flex:none;grid-auto-rows:34px}.thx .pad{flex-direction:column;line-height:1.1;font-size:12px;min-height:0;min-width:0;overflow:hidden;grid-column:span 2;--ic:#808080;background:#b0b0b0}
 .thx .pad small{font-size:10px;font-weight:400;white-space:nowrap}.thx .pad.on{background:#ffd27a}.thx .pad:after{left:3px;top:3px;width:5px;height:5px}.thx .pad[data-m=dk]{grid-column:span 4}
+.thgrid .stop.pend{background:repeating-linear-gradient(45deg,#ffd27a 0 6px,var(--face) 6px 12px)}
 .dnb .thleds b{background:#001040}.dnb .thleds b:nth-child(4n+1){background:#00207a}.dnb .thleds b.now{background:#7aa2ff}
 .th.dnb .thgrid .pad.pend{background:repeating-linear-gradient(45deg,#7aa2ff 0 6px,var(--face) 6px 12px)}.dnb .thtabs button.live:not(.sel){background:#7aa2ff}
 .acsteps b.now{background:#c6ff00;color:#000}.acsteps b.ovr{color:#5ff;text-decoration:underline}.acsteps b.ovr.now{color:#006}
@@ -584,7 +590,7 @@ class Remixer extends AudioWorkletProcessor{
     this.kp=false; // keep original pitch when the song speed isn't 1
     this.psOn=false;this.psMode='s';this.psT=1;this.psR=1;this.psK=1;this.psMix=0;this.psSync=false;
     this.PSN=16384;this.psBL=new Float32Array(this.PSN);this.psBR=new Float32Array(this.PSN);this.psW=Math.round(sr*.07);this.psPh=0;this.psWi=0;this.kMix=k(.012);
-    this.sp=1;this.spC=1;this.kSp=k(.012);this.crA=0;this.crC=0;this.crL=0;this.crR=0;this.crH=1;this.crQ=32768;
+    this.sp=1;this.spC=1;this.kSp=k(.012);this.sx={gate:0,mul:1,climb:0,fade:0,move:0,pan:0};this.sxG=1;this.sxP=0;this.kSx=k(.0015);this.crA=0;this.crC=0;this.crL=0;this.crR=0;this.crH=1;this.crQ=32768;
     this.xp={wow:1,wowHz:.9,flut:1,tone:1,wRep:40,wCrush:25,wRev:20,wDrop:15,grid:.25,pRate:1,pRel:.6,spin:.5};
     this.port.onmessage=e=>this.msg(e.data);
   }
@@ -649,13 +655,14 @@ class Remixer extends AudioWorkletProcessor{
       case 'seek':{
         const p=Math.max(this.ra,Math.min(this.rb-1,m.p));
         this.ghost=p;this.seg=null;
-        this.local();if(this.st){this.st.a=this.grid(p,this.st.div);this.st.b0=this.beatAt(this.st.a);this.st.len=this.st.div*this.spb;this.st.ph=0;}
+        this.local();if(this.st){this.st.mv=0;this.st.div=this.st.base/this.sx.mul;this.st.a=this.grid(p,this.st.base);this.st.b0=this.beatAt(this.st.a);this.st.len=this.st.div*this.spb;this.st.ph=0;}
         if(this.tape===2)this.pos=p;else this.jump(p);
         this.report(true);break;}
-      case 'grid':this.spb=m.spb;this.off=m.off;this.gT=m.T&&m.T.length>2?m.T:null;this.gB=m.b0||0;this.gI=0;this.local();if(this.st)this.st.b0=this.beatAt(this.st.a);break;
+      case 'grid':this.spb=m.spb;this.off=m.off;this.gT=m.T&&m.T.length>2?m.T:null;this.gB=m.b0||0;this.gI=0;this.local();if(this.st)this.st.b0=this.beatAt(this.st.a-this.st.mv);break;
       case 'gate':this.gOn=m.on;this.gDepth=m.depth;this.gStep=m.step;break;
       case 'pump':this.pOn=m.on;this.pDepth=m.depth;break;
       case 'stp':this.sp=m.v;break;
+      case 'stfx':{const o=this.sx;this.sx=m.x;if(this.st){if(m.x.mul!==o.mul)this.stDiv();if(m.x.move!==o.move)this.stMove();if(!m.x.climb&&o.climb)this.sp=m.sp;}break;}
       case 'ring':this.rgT=m.amt;this.rgMax=m.fMax;this.rgMix=m.mix;break;
       case 'smear':this.smT=m.amt;this.smGrain=m.grain;this.smSpread=m.spread;this.smHold=m.hold;break;
       case 'pitch':
@@ -678,6 +685,8 @@ class Remixer extends AudioWorkletProcessor{
       case 'tape':if(m.on)this.tapeOn(m.len);else this.tapeOff(m.spin);break;
     }
   }
+  stDiv(){const s=this.st;s.div=s.base/this.sx.mul;this.local();s.len=s.div*this.spb;s.ph=Math.floor((this.beatAt(this.ghost)-s.b0)/s.div);} // repeat the slice 2, 4 or 8 times as fast
+  stMove(){const s=this.st,n=this.sx.move,w=s.base*this.spb;let o=n*Math.min(w,this.spb);o=Math.max(this.ra-(s.a-s.mv),Math.min(this.rb-2-w-(s.a-s.mv),o));const d=o-s.mv;if(d){s.a+=d;s.mv=o;this.jump(this.pos+d);}} // the slice itself slides through the song
   stut(div){
     if(!div){
       if(this.st){this.st=null;
@@ -685,9 +694,9 @@ class Remixer extends AudioWorkletProcessor{
       return;
     }
     this.local();const len=div*this.spb;
-    if(!this.st){const a=this.grid(this.ghost,div);this.st={a,len,div,b0:this.beatAt(a),ph:0,d:this.stDir==='f'?1:-1};this.sp=1;this.spC=1;}
-    else{this.st.len=len;this.st.div=div;}
-    const s=this.st;s.ph=Math.floor((this.beatAt(this.ghost)-s.b0)/s.div);
+    if(!this.st){const a=this.grid(this.ghost,div);this.st={a,len,div,base:div,mv:0,b0:this.beatAt(a),ph:0,d:this.stDir==='f'?1:-1};this.sp=1;this.spC=1;}
+    else{this.st.len=len;this.st.div=this.st.base=div;}
+    const s=this.st;s.ph=Math.floor((this.beatAt(this.ghost)-s.b0)/s.div);if(this.sx.mul!==1)this.stDiv();
     if(this.pos>=s.a+s.len||this.pos<s.a)this.jump(this.wrap(this.pos));
   }
   reverse(on){
@@ -881,9 +890,15 @@ class Remixer extends AudioWorkletProcessor{
         if(!s&&this.dir===1&&this.tape===0&&Math.abs(this.pos-this.ghost)>2)this.jump(this.ghost);
       }
       const bp=(this.ghost-this.off)/this.spb;
+      let xg=1,xp=0;
       if(s){const ph=Math.floor((bp-s.b0)/s.div);if(ph!==s.ph){s.ph=ph;
         if(this.stDir==='p')s.d=-s.d;                       // ping-pong: flip on every repeat
-        this.jump(this.dir*s.d>0?s.a:s.a+s.len);}}
+        this.jump(this.dir*s.d>0?s.a:s.a+s.len);}
+      const x=this.sx,f=(bp-s.b0)/s.div-s.ph,bar=s.base>=2?16:4,k=Math.floor((((bp-s.b0)%bar)+bar)%bar/s.div+1e-6); // f: how far through this repeat, k: which repeat since the bar came round
+      xg=f<1-x.gate*.88?1:0;if(x.fade)xg*=Math.pow(1-x.fade*.7,k);xp=x.pan?(s.ph&1?x.pan:-x.pan):0;
+      if(x.climb)this.sp=Math.pow(2,Math.max(-24,Math.min(24,k*x.climb))/12);}
+      this.sxG+=(xg-this.sxG)*this.kSx;this.sxP+=(xp-this.sxP)*this.kSx;
+      if(this.sxP>1e-4||this.sxP<-1e-4){const p=this.sxP;if(p>0){r+=l*p*.5;l*=1-p;}else{l-=r*p*.5;r*=1+p;}}
       let gt=1;
       if(this.gOn){const x=bp/this.gStep;if(x-Math.floor(x)>=.5)gt=1-this.gDepth;}
       this.gCur+=(gt-this.gCur)*this.kG;
@@ -893,7 +908,7 @@ class Remixer extends AudioWorkletProcessor{
         if(ph<.012)sh=ph/.012;else{const x=(ph-.012)/X.pRel;sh=x>=1?0:(1-x)*(1-x);}
         pe=1-this.pAmt*sh;}
       const ta=this.rate*5>1?1:this.rate*5;this.tAmp+=(ta-this.tAmp)*this.kT;
-      const g=this.run*this.gCur*pe*this.tAmp;
+      const g=this.run*this.gCur*pe*this.tAmp*this.sxG;
       oL[i]=l*g;oR[i]=r*g;
       if(this.nxOn&&(this.nxT>=this.nxLen||this.ghost>=this.rb)){ // fade done: the next song becomes the song
         this.L=this.nL;this.R=this.nR;this.n=this.nn;this.pos=this.ghost=this.nPos;this.ra=0;this.rb=this.n-2;
@@ -902,7 +917,7 @@ class Remixer extends AudioWorkletProcessor{
       }
       if(this.ghost>=this.rb){
         if(this.loop){
-          const Lr=this.rb-this.ra;this.ghost-=Lr;this.local();if(this.st){this.st.a-=Lr;this.st.b0=this.beatAt(this.st.a);}this.jump(this.pos-Lr);
+          const Lr=this.rb-this.ra;this.ghost-=Lr;this.local();if(this.st){this.st.a-=Lr;this.st.b0=this.beatAt(this.st.a-this.st.mv);}this.jump(this.pos-Lr);
         }else{
           this.playing=false;this.run=0;this.ghost=this.ra;this.pos=this.ra;this.st=null;this.tape=0;this.rate=1;this.dir=1;
           this.port.postMessage({t:'ended'});
@@ -1037,7 +1052,8 @@ async function ensureAudio(){
   applyAll();
   node.port.onmessage=e=>{
     const m=e.data;
-    if(m.t==='pos'){posS=m.p;posAt=performance.now();if(m.gr!=null)ghostR=m.gr;if(m.pr!=null)songPitchR=m.pr;if(m.q!=null){posQ=m.q;rateR=m.r;posCt=m.ct;}}
+    if(m.t==='pos'){posS=m.p;posAt=performance.now();if(m.gr!=null)ghostR=m.gr;if(m.pr!=null)songPitchR=m.pr;if(m.q!=null){posQ=m.q;rateR=m.r;posCt=m.ct;}
+      if(playing&&m.r!=null&&posCt!=null&&playP0!=null){const p0=playP0;playP0=null;for(const D of DRUMS)if(D.th.arm)D.launch(p0);}}
     else if(m.t==='promoted')xfPromoted(m.p);
     else if(m.t==='ended'){playing=false;posS=Math.round(effA()*lenS);posAt=performance.now();setPlayIcon();releaseWake();resetMomentary();plEnded();}
   };
@@ -1104,6 +1120,7 @@ function detectBar(buf,t){
     return best;
   }catch(e){return 0;}
 }
+let playP0=null; // where Play was just pressed, until the engine confirms it's rolling
 let barOff=0; // beats from the grid's first beat to the song's beat 1
 function useSong(d){peaks=d.pk;vS=0;vE=1;detected=d.t;bpm=d.t.bpm;offSec=d.t.off;songKey=d.key;songAna=d.ana;lenS=d.len;barOff=d.bar||0;thSong(d);}
 async function loadFile(file){
@@ -1269,6 +1286,7 @@ async function togglePlay(){
   if(!lenS||!ctx)return;
   if(ctx.state==='suspended')await ctx.resume();
   playing=!playing;
+  if(playing){posCt=null;playP0=posS>=effB()*lenS-2||posS<effA()*lenS?effA()*lenS:posS;} // the old clock stamp is stale: wait for the engine's first one
   send({t:playing?'play':'pause'});
   posAt=performance.now();
   setPlayIcon();
@@ -1494,11 +1512,11 @@ const LOCKK=['xy','xy2','gate','pump','duck','tape','rev','stut','pitch','aquaM'
 function lockSnap(){
   const o={};for(const k of LOCKK){const F=fx[k];if(!F||!F.latch)continue;
     o[k]=k==='stut'?{a:F.active}:k==='pitch'?{a:F.active}:(k==='xy'||k==='xy2')?{on:!!F.on,gx:F.gx,gy:F.gy}:{on:!!F.on};}
-  o.drums={};for(const D of DRUMS)if(D.th.cur)o.drums[D.ns]=D.th.cur;
+  o.drums={};for(const D of DRUMS)if(D.th.cur||D.th.arm)o.drums[D.ns]=D.th.cur||D.th.arm;
   return o;
 }
 function lockApply(L){
-  for(const D of DRUMS){const b=L&&L.drums&&L.drums[D.ns];if(b&&onPage(D.ns))D.start(b);else if(D.th.cur)D.stop();}
+  for(const D of DRUMS){const b=L&&L.drums&&L.drums[D.ns];if(b&&onPage(D.ns)){if(D.th.arm!==b)D.start(b);}else if(D.th.cur||D.th.arm)D.stop();}
   for(const k of LOCKK)if(fx[k]&&fx[k].latch&&!(k in L))toggleLatch(k); // let go of locks the set doesn't have
   for(const [k,s] of Object.entries(L||{})){const F=fx[k];if(!F)continue;F.latch=true;
     try{
@@ -1724,7 +1742,7 @@ $('#sheet').addEventListener('click',e=>{
 });
 
 /* ---------- waveform ---------- */
-const BUILD='2026-12-17 09:35 UTC'; // bumped on every save, so a phone can prove which copy it is running
+const BUILD='2026-12-17 10:42 UTC'; // bumped on every save, so a phone can prove which copy it is running
 {
   const dlg=$('#about');
   $('#buildStamp').textContent='build '+BUILD;
@@ -2021,7 +2039,9 @@ const SPEC={
   stut:[
     {h:'STUTTER',c:'#f472b6'},
     {k:'dir',l:'Direction',chips:[['Forward','f'],['Reverse','r'],['Ping-pong','p']],v:'f'},
-    {k:'range',l:'Range',min:1,max:24,v:12,f:v=>'±'+v+' st'},
+    {k:'up',l:'Slide up does',select:[],v:'fast'},
+    {k:'down',l:'Slide down does',select:[],v:'gate'},
+    {k:'range',l:'Pitch range',min:1,max:24,v:12,f:v=>'±'+v+' st'},
     {k:'snap',l:'Snap notes',toggle:1,v:true},
     {k:'dist',l:'Drag size',min:60,max:300,v:140,f:v=>v+'px'}
   ],
@@ -2222,7 +2242,7 @@ function applyCfg(ns){
     const card=UI.cards&&UI.cards.pitch;
     if(card&&typeof MODS!=='undefined')MODS.pitch.build(card.querySelector('.mb'));
   }
-  else if(ns==='stut')send({t:'stdir',d:getV('stut','dir')});
+  else if(ns==='stut'){send({t:'stdir',d:getV('stut','dir')});if(ST.v&&fx.stut.active)stutSlide(ST.v,UI.stutPads&&UI.stutPads.find(p=>+p.dataset.div===fx.stut.active));}
   else if(ns==='tape'){const v=cv(ns);fx.tape.len=v.len;fx.tape.spin=v.spin;send({t:'xyp',p:{spin:v.spinLen/100}});}
 }
 function applyAll(){['fx','pd','tape','pitch','stut','xy','xy2'].forEach(applyCfg);}
@@ -2275,6 +2295,7 @@ function pushFX(){
     if(ax)eff[ax]=Math.max(eff[ax],dz(F.gx));
     if(ay)eff[ay]=Math.max(eff[ay],dz(1-F.gy));
   }
+  for(const k in ST.fx)eff[k]=Math.max(eff[k],ST.fx[k]); // from sliding on a stutter pad
   if(aqLive())eff.aqua=Math.max(eff.aqua,.35+.65*(1-fx.aquaM.gy)); // finger higher = more water
   if(acLive())eff.acid=Math.max(eff.acid,.9);
   send({t:'xy',on:true,glitch:eff.glitch,warble:eff.warble});
@@ -2696,22 +2717,47 @@ function setDuck(on){
 function setTape(on){fx.tape.on=on;mark('tape',on);send({t:'tape',on,len:fx.tape.len,spin:fx.tape.spin});}
 function setRev(on){fx.rev.on=on;mark('rev',on);send({t:'rev',on});}
 const STUT_DIVS=[[4,'1 BAR'],[2,'1/2'],[1,'1/4'],[.5,'1/8'],[.25,'1/16'],[.125,'1/32']];
+// What sliding up or down on a held stutter pad does: each direction has its own choice.
+// f(a) with a = how far you've slid, 0..1 -> {st: pitch in semitones, lp / hp: filter, x: engine settings, fx: shared effects, t: text on the pad}
+const pc100=a=>Math.round(a*100)+'%',stSemi=a=>{const r=a*getV('stut','range');return getV('stut','snap')?Math.round(r):r;},stTxt=s=>(s>0?'+':s<0?'−':'')+(Math.abs(s)%1?Math.abs(s).toFixed(1):Math.abs(s))+' st';
+const STSL={
+  fast:['Faster repeats',a=>{const m=a<.15?1:a<.45?2:a<.75?4:8;return {x:{mul:m},t:m+'× fast'};}],
+  gate:['Choppier',a=>({x:{gate:a},t:'chop '+pc100(a)})],
+  climb:['Pitch climbs each repeat',a=>{const s=Math.max(.5,Math.round(a*8)/2);return {x:{climb:s},t:'climb +'+s};}],
+  fall:['Pitch falls each repeat',a=>{const s=Math.max(.5,Math.round(a*8)/2);return {x:{climb:-s},t:'fall −'+s};}],
+  fade:['Repeats fade away',a=>({x:{fade:a},t:'fade '+pc100(a)})],
+  next:['Move slice later',a=>{const n=Math.round(a*8);return {x:{move:n},t:'slice +'+n};}],
+  prev:['Move slice earlier',a=>{const n=Math.round(a*8);return {x:{move:-n},t:'slice −'+n};}],
+  pan:['Left / right bounce',a=>({x:{pan:a},t:'bounce '+pc100(a)})],
+  lp:['Muffle',a=>({lp:a,t:'muffle '+pc100(a)})],
+  hp:['Thin out',a=>({hp:a,t:'thin '+pc100(a)})],
+  echo:['Echo',a=>({fx:{echo:a},t:'echo '+pc100(a)})],
+  reverb:['Reverb',a=>({fx:{reverb:a},t:'reverb '+pc100(a)})],
+  crush:['Bitcrush',a=>({fx:{crush:a},t:'crush '+pc100(a)})],
+  ring:['Metallic ring',a=>({fx:{ring:a},t:'ring '+pc100(a)})],
+  smear:['Smear',a=>({fx:{smear:a},t:'smear '+pc100(a)})],
+  pu:['Pitch up',a=>{const s=stSemi(a);return {st:s,t:stTxt(s)};}],
+  pd:['Pitch down',a=>{const s=-stSemi(a);return {st:s,t:stTxt(s)};}],
+  puf:['Pitch up + thin (old)',a=>{const s=stSemi(a);return {st:s,hp:a,t:stTxt(s)};}],
+  pdf:['Pitch down + muffle (old)',a=>{const s=-stSemi(a);return {st:s,lp:a,t:stTxt(s)};}],
+  none:['Nothing',()=>({t:''})]
+};
+const ST={v:0,fx:{},key:''};
 function stutSlide(v,padEl){
-  const range=getV('stut','range');
-  let semis=v*range;if(getV('stut','snap'))semis=Math.round(semis);
-  const pitch=true,filt=true;
-  send({t:'stp',v:pitch?Math.pow(2,semis/12):1});
+  ST.v=v;const a=Math.abs(v)<.04?0:Math.abs(v),o=a?(STSL[getV('stut',v>0?'up':'down')]||STSL.none)[1](a):{t:''};
+  const x={gate:0,mul:1,climb:0,fade:0,move:0,pan:0,...o.x},sp=Math.pow(2,(o.st||0)/12),key=JSON.stringify(x);
+  if(!x.climb)send({t:'stp',v:sp});
+  if(key!==ST.key){ST.key=key;send({t:'stfx',x,sp});}
   if(ctx){
-    const t=ctx.currentTime,tc=.012,fv=filt?v:0;
-    stLP.frequency.setTargetAtTime(fv<0?20000*Math.pow(300/20000,-fv):20000,t,tc);
-    stHP.frequency.setTargetAtTime(fv>0?20*Math.pow(3000/20,fv):10,t,tc);
+    const t=ctx.currentTime,tc=.012;
+    stLP.frequency.setTargetAtTime(o.lp?20000*Math.pow(250/20000,o.lp):20000,t,tc);
+    stHP.frequency.setTargetAtTime(o.hp?20*Math.pow(3500/20,o.hp):10,t,tc);
   }
-  UI.stutPads.forEach(p=>p.querySelector('small').textContent='');
-  if(padEl&&v!==0){
-    const lab=pitch?(semis>0?'+':'')+(getV('stut','snap')?semis:semis.toFixed(1))+' st':(v>0?'thin':'dark')+' '+Math.round(Math.abs(v)*100)+'%';
-    padEl.querySelector('small').textContent=lab;
-  }
+  const f=o.fx||{},fk=JSON.stringify(f);if(fk!==JSON.stringify(ST.fx)){ST.fx=f;pushFX();}
+  UI.stutPads.forEach(p=>{const s=p.querySelector('small');if(s.textContent)s.textContent='';});
+  if(padEl&&a)padEl.querySelector('small').textContent=o.t;
 }
+for(const r of SPEC.stut)if(r.select)r.select=Object.entries(STSL).map(([k,o])=>[k,o[0]]);
 const PITCHSETS={
   classic:[-12,-7,-5,-3,3,5,7,12],                                  // the old fixed eight
   chrom:[-6,-5,-4,-3,-2,-1,1,2,3,4,5,6],                            // every semitone, half an octave each way
@@ -2774,7 +2820,7 @@ function repaintFx(){
   for(const k of ['pump','duck','tape','rev'])mark(k,fx[k].on);
   UI.stutPads.forEach(q=>q.classList.toggle('on',+q.dataset.div===fx.stut.active));
   (UI.pitchPads||[]).forEach(q=>q.classList.toggle('on',+q.dataset.st===fx.pitch.active));
-  for(const D of DRUMS){D.paint();if(!onPage(D.ns)&&(D.th.cur||D.th.rz))D.stop();}npSync();
+  for(const D of DRUMS){D.paint();if(!onPage(D.ns)&&(D.th.cur||D.th.arm||D.th.rz))D.stop();}npSync();
 }
 const fxLive=id=>onPage(id)||!!fx[id].latch; // a locked effect keeps working with its module off screen
 function resetMomentary(){
@@ -3492,7 +3538,8 @@ function drawGate(){
 // Beats: one character per 16th. 1-9 = how hard (3 or less is a ghost note), . = rest. 1, 2 or 4 bars long.
 // rows: k kick  s snare  r rim  c clap  h closed hat  o open hat  d ride  y crash  p shaker  b/B bongo hi/lo  e/E bell hi/lo  H/M/L toms
 // sw = swing (50 straight, 66 triplets); ly = how far a drum sits off the grid, in 16ths (- early, + late)
-const TH_BANKS=[['TRIP HOP 1','t1'],['TRIP HOP 2','t2'],['HIP HOP 1','h1'],['HIP HOP 2','h2'],['BREAKS 1','b1'],['BREAKS 2','b2']];
+const TH_RAT={u:[2,1],t:[3,1],v:[3,2],w:[4,2]}; // quick repeats: u = 2 hits in one 16th, t = 3 in one, v = triplet across two, w = 4 across two
+const TH_BANKS=[['TRIP HOP 1','t1'],['TRIP HOP 2','t2'],['HIP HOP 1','h1'],['HIP HOP 2','h2'],['BREAKS 1','b1'],['BREAKS 2','b2'],['MEMPHIS 1','m1'],['MEMPHIS 2','m2']];
 // 9 beats in a bank, laid out like the number pad: 7 8 9 / 4 5 6 / 1 2 3
 const TH_BEATS={
  t1:[
@@ -3554,7 +3601,27 @@ const TH_BEATS={
   {l:'STADIUM',s:'huge + plain',sw:50,k:'9.......99......9.....9.99......',n:'....9.......9...',y:'7...............................',h:'8.8.8.8.8.8.8.8.'},
   {l:'GO-GO',s:'swung bells',sw:63,k:'9..8...7..8.....9..8...7..8...7.',n:'....9.......9..3',h:'8.6.8.6.8.6.8.6.',e:'7..7...7..7.....',b:'..6..66...6..66.'},
   {l:'RARE GROOVE',s:'open hats',sw:54,k:'9..7..7...9.....9..7..7...9..7..',n:'....9..2....9..2',h:'8.8...8.8.8...8.',o:'....7.......7...'},
-  {l:'BREAKDOWN',s:'toms',sw:51,k:'9.....8.9.......9.....8.9.......',n:'....9.......9.......9...........',h:'8.6.8.6.8.6.8.6.8.6.8.6.........',H:'........................88......',M:'..........................88....',L:'............................88.8'}]
+  {l:'BREAKDOWN',s:'toms',sw:51,k:'9.....8.9.......9.....8.9.......',n:'....9.......9.......9...........',h:'8.6.8.6.8.6.8.6.8.6.8.6.........',H:'........................88......',M:'..........................88....',L:'............................88.8'}],
+ m1:[
+  {l:'BLUFF CITY',s:'cowbell riff',sw:50,k:'9..9..9...9..9..9..9..9...9...9.',n:'....9.......9...',c:'....6.......6...',h:'7.7.v.7.7.7.v.7.',e:'8..8..8...8.....8..8..8.....8.8.',E:'........8...8...........8.8.....'},
+  {l:'TRIPLET HATS',s:'rolling',sw:50,k:'9.....9..9......9.....9..9..9...',n:'....9.......9...',h:'v.7.v.7.v.7.v.v.'},
+  {l:'SMOKED OUT',s:'slow + low',sw:50,k:'9.........9.....9..9......9..9..',n:'....9.......9...',h:'7.5.7.5.7.5.7.u.',o:'......5...............5.........'},
+  {l:'TRUNK RATTLE',s:'808 runs',sw:50,k:'9..9..9..9.9..9.9..9..9..9.99.9.',c:'....9.......9...',n:'....7.......7...',h:'7.7.7.7.7.7.7.t.'},
+  {l:'GRAVEYARD',s:'eerie bells',sw:50,k:'9.......9.9.....9.......9..9....',n:'....9.......9...',h:'6.6.6.6.6.6.v.6.',e:'7.....7.....7...7.....7...7.....',E:'...7.....7.....7...7.....7..7..7'},
+  {l:'GET BUCK',s:'hard + fast',sw:50,k:'9.9...9.9.9...9.9.9...9.9.9..99.',n:'....9.......9.......9.......9.99',c:'....8.......8...',h:'7777777777777777'},
+  {l:'SNARE DRILL',s:'snare rolls',sw:50,k:'9..9....9..9....9..9....9.......',n:'....9.......9..u....9.......u.tt',h:'7.7.7.7.7.7.7.7.'},
+  {l:'DUBBED TAPE',s:'simple loop',sw:50,k:'9.....9...9.....',n:'....9.......9...',h:'7.6.7.6.7.6.7.6.',p:'..5...5...5...5.'},
+  {l:'SOUTH PARKWAY',s:'bounce',sw:54,k:'9..9....9.9..9..9..9....9.9.....',n:'....9.......9...',h:'7.567.567.567.v.',o:'..............6.................'}],
+ m2:[
+  {l:'MIDNIGHT RIDE',s:'bell + triplets',sw:50,k:'9.....9.9.......9.....9.9..9....',n:'....9.......9...',h:'v.v.7.7.v.v.7.7.',e:'8..8....8.8.....8..8....8...8...',E:'.....8........8......8....8...8.'},
+  {l:'HALF SPEED',s:'huge + empty',sw:50,k:'9.........9.....9.............99',n:'........9.......',c:'........8.......',h:'7...7...7...v.7.'},
+  {l:'RAW CUT',s:'tom hits',sw:50,k:'9..9......9.....9..9......9.....',n:'....9.......9...',h:'7.7.7.7.7.7.7.7.',L:'......8.......8.......8......8.8',M:'.............................8..'},
+  {l:'CHANT',s:'stomp + clap',sw:50,k:'9...9...9...9...9...9...9..9.9..',c:'....9.......9...',n:'....7.......7..5....7.......7...',o:'..6...6...6...6.'},
+  {l:'MACHINE GUN',s:'hat bursts',sw:50,k:'9.....9..9..9...9.....9..9......',n:'....9.......9...',h:'7.uu7.7.7.tt7.7.7.uu7.7.w.w.v.v.'},
+  {l:'RIVERSIDE',s:'laid back',sw:56,k:'9......9..9.....9......9..9..9..',n:'....9.......9...',h:'7.5.7.567.5.7.5.',r:'.......6..6.........6..6........',ly:{s:.05}},
+  {l:'HAUNTED',s:'low bells',sw:50,k:'9..9......9..9..9..9......9.....',n:'....9.......9...',h:'6.6.v.6.6.6.6.u.',E:'8.8...8.8...8...8.8...8.....8.8.'},
+  {l:'KILL SWITCH',s:'stop + go',sw:50,k:'9..9..9.........9..9..9...9.9.9.',n:'....9.......9.......9.......99u9',h:'7.7.7.7.........7.7.7.7.v.v.v.v.'},
+  {l:'DRIFT PHONK',s:'driving bell',sw:50,k:'9..9..9.9..9..9.',n:'....9.......9...',c:'....8.......8...',h:'7.7.7.7.7.7.7.7.',o:'..5...5...5...5.',e:'8.8..8..8.....8.8.8..8....8.8...',E:'............8...........8.....8.'}]
 };
 const TH_FILLS=[
   {sw:52,k:'9.......9.......',n:'....9.456.678899'},
@@ -3564,6 +3631,12 @@ const TH_FILLS=[
 const TH_PART={k:'k',n:'s',r:'s',c:'s',h:'h',o:'h',d:'h',y:'h',p:'p',b:'p',B:'p',e:'p',E:'p',H:'p',M:'p',L:'p'}; // which on/off button each drum belongs to
 const TH_GAIN={k:1,n:.85,r:.5,c:.55,h:.3,o:.3,d:.3,y:.42,p:.2,b:.42,B:.5,e:.22,E:.24,H:.7,M:.75,L:.85},TH_ROWS=Object.keys(TH_GAIN);
 TH_FILLS.forEach(P=>P.len=16);
+const TH_MFILLS=[ // Memphis fills: machine snare rolls and bells
+  {sw:50,k:'9.......9.......',n:'....9...9.9.uutt',h:'7.7.7.7.........'},
+  {sw:50,k:'9..9..9.........',n:'....9...v.v.v.v.',c:'............9.9.'},
+  {sw:50,k:'9.9.9.9.99999.9.',n:'....9.......9...',h:'v.v.v.v.w.w.w.w.'},
+  {sw:50,k:'9...............',n:'....9.......9999',e:'8.8.8...8.8.8...',E:'......8.......8.'}];
+TH_MFILLS.forEach(P=>P.len=16);
 // number pad position of each of the 9 beats, top row first
 const TH_NUM=['7','8','9','4','5','6','1','2','3'];
 const TH_XMOVES=[['rev','REVERSE','hold',''],['tri','TRIPLET','hold','']];
@@ -3579,11 +3652,13 @@ const TH_KITS=[
   {id:'hall',g:1.2,l:'BIG ROOM',k:{a:105,b:50,sw:26,dc:9,ck:.45},s:{f:176,dc:18,wire:.8,wd:14,tl:.4,ck:.55,hp:900},h:{dc:55,hp:6000},room:[1.5,.75,.42],cmp:.55,drv:1.6,lp:12500,hp:32},
   {id:'brush',g:1.3,l:'BRUSHES',k:{a:88,b:58,sw:24,dc:14,ck:.1},s:{f:190,dc:26,wire:.95,wd:11,tl:.5,ck:.08,hp:1900,at:.008},h:{dc:60,hp:7000},room:[.9,.35,.16],cmp:.05,drv:1,lp:10500,hp:40},
   {id:'808',g:.72,l:'808',mach:1,k:{a:100,b:47,sw:60,dc:4.2,ck:.22},s:{f:188,dc:22,wire:.6,wd:21,tl:.05,ck:.2,hp:1800},h:{dc:80,hp:7800},room:[.4,.05,0],cmp:0,drv:1.1,lp:17000,hp:25},
+  {id:'trunk',l:'TRUNK',g:.66,mach:1,k:{a:92,b:42,sw:46,dc:2.1,ck:.3},s:{f:196,dc:24,wire:.75,wd:19,tl:.08,ck:.35,hp:1700},h:{dc:85,hp:8000},room:[.4,.05,0],cmp:.1,drv:1.5,lp:16000,hp:22},
   {id:'sp12',g:1.05,l:'SP-12',d:1,k:{a:125,b:54,sw:30,dc:10.5,ck:.6},s:{f:198,dc:22,wire:.85,wd:17,tl:.3,ck:.6,hp:900},h:{dc:75,hp:5600},room:[.7,.2,.15],cmp:.45,drv:2.4,lp:10500,hp:38,sr:26040,bits:12,tune:.94},
   {id:'dusty',g:1.25,l:'DUSTY',d:1,k:{a:110,b:58,sw:26,dc:12,ck:.35},s:{f:215,dc:20,wire:.7,wd:16,tl:.35,ck:.45,hp:800},h:{dc:62,hp:4800},room:[.8,.3,.22],cmp:.5,drv:2.2,lp:6200,hp:70,sr:22050,bits:11,tune:.97},
   {id:'smoked',g:0.78,l:'SMOKED',d:1,k:{a:92,b:45,sw:22,dc:7.5,ck:.3},s:{f:168,dc:15,wire:.75,wd:11,tl:.5,ck:.4,hp:600},h:{dc:45,hp:4200},room:[1.2,.6,.34],cmp:.6,drv:2.8,lp:4600,hp:30,sr:22050,bits:12,tune:.8},
   {id:'blown',g:0.82,l:'BLOWN',d:1,k:{a:120,b:50,sw:28,dc:8,ck:.7},s:{f:185,dc:17,wire:.9,wd:13,tl:.5,ck:.8,hp:700},h:{dc:60,hp:5000},room:[.8,.35,.3],cmp:.8,drv:7,lp:8200,hp:45,sr:32000,bits:9,tune:.95},
-  {id:'radio',g:1.6,l:'RADIO',d:1,k:{a:125,b:78,sw:30,dc:13,ck:.5},s:{f:240,dc:22,wire:.8,wd:17,tl:.3,ck:.5,hp:900},h:{dc:70,hp:4000},room:[.6,.25,.2],cmp:.6,drv:3.2,lp:3400,hp:260,sr:14000,bits:8,tune:1}];
+  {id:'radio',g:1.6,l:'RADIO',d:1,k:{a:125,b:78,sw:30,dc:13,ck:.5},s:{f:240,dc:22,wire:.8,wd:17,tl:.3,ck:.5,hp:900},h:{dc:70,hp:4000},room:[.6,.25,.2],cmp:.6,drv:3.2,lp:3400,hp:260,sr:14000,bits:8,tune:1},
+  {id:'tape808',l:'808 TAPE',d:1,g:.6,mach:1,k:{a:112,b:49,sw:48,dc:3.2,ck:.5},s:{f:192,dc:20,wire:.85,wd:16,tl:.15,ck:.5,hp:1300},h:{dc:70,hp:6200},room:[.5,.12,.08],cmp:.45,drv:3.6,lp:6800,hp:32,sr:26040,bits:10,tune:.97}];
 const TH_SND=['k','k2','n','n2','g','g2','r','c','h','h2','h3','o','d','d2','y','p','b','B','e','E','H','M','L'];
 function thMake(K,name,R){ // one drum of one kit -> Float32Array at sample rate R
   if(K.old&&/^[kngoh]/.test(name)){ // the original PS DRUM & BASS sounds: made at a low sample rate and bit depth, exactly as before
@@ -3597,7 +3672,7 @@ function thMake(K,name,R){ // one drum of one kit -> Float32Array at sample rate
   }
   let seed=1;for(const ch of K.id+name)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;},TAU=2*Math.PI;
-  const dur={k:.75,k2:.75,n:.6,n2:.6,g:.3,g2:.3,r:.25,c:.5,h:.2,h2:.2,h3:.2,o:.8,d:1.3,d2:1.3,y:2.4,p:.12,b:.35,B:.45,e:.5,E:.6,H:.6,M:.7,L:.8}[name]+K.room[1]*.5;
+  const dur={k:K.mach?1.35:.75,k2:K.mach?1.35:.75,n:.6,n2:.6,g:.3,g2:.3,r:.25,c:.5,h:.2,h2:.2,h3:.2,o:.8,d:1.3,d2:1.3,y:2.4,p:.12,b:.35,B:.45,e:.5,E:.6,H:.6,M:.7,L:.8}[name]+K.room[1]*.5;
   const n=Math.ceil(dur*R),d=new Float32Array(n);
   const bq=(type,f,q,g)=>{f=Math.min(f,R*.45);const w=TAU*f/R,c=Math.cos(w),al=Math.sin(w)/(2*q);let b0,b1,b2,a0=1+al,a1=-2*c,a2=1-al;
     if(type==='lp'){b1=1-c;b0=b2=b1/2;}else if(type==='hp'){b1=-(1+c);b0=b2=-b1/2;}else{b0=al;b1=0;b2=-al;}
@@ -3632,7 +3707,8 @@ function thMake(K,name,R){ // one drum of one kit -> Float32Array at sample rate
   case 'p':noise([bq('bp',6800,.9),bq('hp',4000,.7)],1,t=>Math.min(1,t/.012)*Math.exp(-Math.max(0,t-.012)*70));break;
   case 'b':tone(470,395,60,17,1);tone(800,690,60,40,.25);noise([bq('bp',1900,1)],.5,t=>Math.exp(-t*300));break;
   case 'B':tone(330,262,50,13,1);tone(560,470,60,32,.22);noise([bq('bp',1400,1)],.45,t=>Math.exp(-t*280));break;
-  case 'e':case 'E':{const f=name==='e'?1:.69;ring([[905*f,.7,10],[1356*f,.5,12],[2420*f,.18,22],[3610*f,.1,30]],.9);noise([bq('bp',3000,1)],.35,t=>Math.exp(-t*400));break;}
+  case 'e':case 'E':{const f=name==='e'?1:.749;if(m){metal([540*f,800*f],1.2,t=>.55*Math.exp(-t*45)+.45*Math.exp(-t*8.5),[bq('bp',2640*Math.sqrt(f),.8),bq('hp',400,.7)]);metal([540*f,800*f],.45,t=>Math.exp(-t*11),[bq('lp',1500,.7)]);break;} // the 808 cowbell: two clashing square waves
+    ring([[905*f,.7,10],[1356*f,.5,12],[2420*f,.18,22],[3610*f,.1,30]],.9);noise([bq('bp',3000,1)],.35,t=>Math.exp(-t*400));break;}
   default:{const f={H:168,M:124,L:88}[name];tone(f*1.35,f,18,7.5,1);tone(f*2.1,f*1.6,20,16,.25);noise([bq('lp',900,.7)],.3,t=>Math.exp(-t*40));noise([bq('bp',2400,.9)],.6,t=>Math.exp(-t*350));}}
   // the room it was recorded in: a small four-delay reverb, mixed under the drum
   const [size,tail,amt]=K.room,low=/^[k]/.test(name)?.5:1;
@@ -3764,7 +3840,7 @@ function thWarm(first){ // build every sound in the background (its own thread),
   if(first){const a=th.jobs.filter(j=>j[0]===first),b=th.jobs.filter(j=>j[0]!==first);th.jobs=a.concat(b);}
   if(th.next&&!th.going){th.going=true;th.next();}
 }
-const th={rl:{},rz:null,dk:false,buf:{},raw:{},cur:null,last:null,pend:null,held:[],mvs:[],mv:null,mute:{},hits:new Map(),free:null,R0:1,lastR:0,ready:false,led:-2,shown:'',crk:null,lastB:0,oh:null};
+const th={rl:{},rz:null,dk:false,buf:{},raw:{},cur:null,last:null,pend:null,held:[],mvs:[],mv:null,bx:0,bh:false,arm:null,from:null,mute:{},hits:new Map(),free:null,R0:1,lastR:0,ready:false,led:-2,shown:'',crk:null,lastB:0,oh:null};
 
 function thInit(){
   if(th.ready)return true;if(!ctx||!dn.bus)return false;
@@ -3777,6 +3853,7 @@ function thInit(){
   const cb=ctx.createBuffer(1,R*6,R),x=cb.getChannelData(0);let lp=0;for(let i=0;i<x.length;i++){lp+=.2*((Math.random()*2-1)-lp);x[i]=lp*.035;}
   for(let j=0;j<170;j++){const p=Math.floor(Math.random()*(x.length-400)),a=Math.pow(Math.random(),3)*.8+.05,f=1200+Math.random()*3500;for(let i=0;i<300;i++)x[p+i]+=a*Math.sin(2*Math.PI*f*i/R)*Math.exp(-i/(8+a*25));}
   th.crk=ctx.createBufferSource();th.crk.buffer=cb;th.crk.loop=true;th.cg=ctx.createGain();th.cg.gain.value=0;th.crk.connect(th.cg).connect(th.lvl);th.crk.start();
+  if(C.bell){th.bs=ctx.createConstantSource();th.bs.offset.value=th.bx*100;th.bs.start();} // the bells' pitch bend, in cents: every bell listens to it, even while ringing
   th.ready=true;thLevels();return true;
 }
 function thLevels(){
@@ -3805,17 +3882,18 @@ function thHush(){if(!ctx)return;const t=ctx.currentTime;thCancel(t);for(const h
 function thHit(key,row,T,vel,up,idx){
   const gh=vel<=3,alt=(idx>>2)&1,name=row==='k'?(vel<7?'k2':'k'):row==='n'?(gh?(idx&1?'g':'g2'):alt?'n2':'n'):row==='h'?['h','h2','h3','h2'][idx&3]:row==='d'?(idx%4?'d':'d2'):row,K=thKit(getV(NS,'kit'));
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=thBuf(K.id,name);s.playbackRate.value=(K.tune||1)*Math.pow(2,getV(NS,'tune')/12)*up;
-  g.gain.value=(K.g||1)*TH_GAIN[row]*Math.pow(vel/9,1.5)*(row==='n'&&gh?1.7:1);s.connect(g).connect(th.out);
-  if(row==='h'&&th.oh){th.oh.gain.setTargetAtTime(0,T,.01);th.oh=null;}if(row==='o')th.oh=g; // a closed hat shuts an open one
+  g.gain.value=(K.g||1)*TH_GAIN[row]*Math.pow(vel/9,1.5)*(row==='n'&&gh?1.7:1);s.connect(g).connect(th.out);if(th.bs&&(row==='e'||row==='E')&&s.detune)th.bs.connect(s.detune);
+  if(row==='h'&&th.oh){th.oh.gain.setTargetAtTime(0,T,.01);th.oh=null;}if(K.mach&&row==='k'){if(th.kk)th.kk.gain.setTargetAtTime(0,T,.006);th.kk=g;} // a long 808 is cut by the next one, so they never pile up
+  if(row==='o')th.oh=g; // a closed hat shuts an open one
   s.start(T);const h={T,s,g};th.hits.set(key,h);s.onended=()=>{try{g.disconnect();}catch(e){}if(th.hits.get(key)===h&&T<ctx.currentTime-1)th.hits.delete(key);};
 }
 function thStepAt(n){ // what plays on 16th number n: [pattern, which step of it, pitch, is it doubled]
-  const mv=th.mv&&n>=th.mv.n0?th.mv:null,P=PAT[th.pend&&n>=th.pend.n?th.pend.id:th.cur];if(!P)return null;
+  const mv=th.mv&&n>=th.mv.n0?th.mv:null,P=PAT[th.pend&&n>=th.pend.n?th.pend.id:th.cur];if(!P||th.from!=null&&n<th.from)return null;
   if(!mv)return [P,thMod(n,P.len),1,false];
   const k=n-mv.n0;
   if(mv.id==='drop')return null;
   if(mv.id==='half')return n%2?null:[P,Math.floor(thMod(n,P.len*2)/2),1,false];
-  if(mv.id==='fill')return [C.fills[thMod(Math.floor(n/16)+mv.v,C.fills.length)],thMod(n,16),1,false];
+  if(mv.id==='fill'){const F=(C.fillsBy&&C.fillsBy[P.bank])||C.fills;return [F[thMod(Math.floor(n/16)+mv.v,F.length)],thMod(n,16),1,false];}
   if(mv.id==='chop'){const r=thMod(n,P.len),a=Math.floor(r/2);return [P,(Math.floor(a/8)*8+[0,1,0,3,6,5,2,7][a%8])*2+r%2,1,false];}
   if(mv.id==='rev'){if(mv.base==null)mv.base=thMod(mv.n0,P.len);return [P,thMod(mv.base-k,P.len),1,false];}
   if(mv.base==null){let b=thMod(mv.n0,P.len);for(let j=0;j<4;j++){const q=thMod(b-j,P.len);if((P.k&&P.k[q]>'3')||(P.n&&P.n[q]>'3')||(P.r&&P.r[q]>'3')||(P.c&&P.c[q]>'3')){b=q;break;}}mv.base=b;} // repeat a real hit, not a gap
@@ -3833,6 +3911,7 @@ function thSched(){
   if(C0.song&&C0.R<.05)return; // the reel is being held or pulled backwards
   const m=thMult(),st=1/(4*m),nowN=C0.b/st;
   if(th.pend&&(nowN>=th.pend.n||th.pend.n-nowN>20)){th.cur=th.last=th.pend.id;th.pend=null;thPaint();}
+  if(th.from!=null&&(nowN>=th.from+1||th.from-nowN>40)){th.from=null;thPaint();} // it's in
   if(th.hits.size>120)for(const [k,h] of th.hits)if(h.T<now-1.5)th.hits.delete(k);
   // stretches of song time to fill: usually one, two when the loop point is near
   const segs=[];
@@ -3847,13 +3926,24 @@ function thSched(){
     const sd=S.T(b+st)+songLat-T0,Q=thStepAt(n);if(!Q)continue;
     const [P,i,up,dbl]=Q,sw=thMod(n,2)?Math.min(.5,((P.sw-50)*Math.min(1.2,feel)+xs)/50)*sd:0;
     const ans=th.ans&&th.ans.n===n&&!['k','n','c','r'].some(q=>P[q]&&P[q][i%P[q].length]>'5')?th.ans.row:null; // a press always gets an answer on the first 16th, even where the beat is quiet
-    for(const row in TH_GAIN){const str=P[row];if(th.mute[TH_PART[row]])continue;let ch=str?str[i%str.length]:'.';if(row===ans)ch='7';if(ch==='.')continue;
+    for(const row in TH_GAIN){const str=P[row];if(th.mute[TH_PART[row]]||C.bell&&(row==='e'||row==='E'))continue;let ch=str?str[i%str.length]:'.';if(row===ans)ch='7';if(ch==='.')continue;
       const j=hash1(i*13+row.charCodeAt(0)*7+thMod(n>>5,4)*101)-.5,ly=((P.ly&&P.ly[row==='n'?'s':row])||0)*sd*feel;
-      for(let x=0;x<(dbl?2:1);x++){
-        const T=T0+(dbl?x*sd/2:sw+ly+j*.005*feel)+ng;if(T<now-(th.grace?.22*sd+.012:.012)||T>now+LOOK)continue;
-        const key=n+row+x,old=th.hits.get(key);if(old&&Math.abs(old.T-T)<sd*.6)continue; // already lined up or played
+      const ra=TH_RAT[ch];
+      for(let x=0;x<(ra?ra[0]:dbl?2:1);x++){
+        const T=T0+(ra?x*sd*ra[1]/ra[0]:dbl?x*sd/2:sw+ly+j*.005*feel)+ng;if(T<now-(th.grace?.22*sd+.012:.012)||T>now+LOOK)continue;
+        const key=n+row+x,old=th.hits.get(key);if(old&&Math.abs(old.T-T)<sd*(ra?.12:.6))continue; // already lined up or played
         const mvr=th.mv&&n>=th.mv.n0&&/^r\d/.test(th.mv.id);
-        thHit(key,row,Math.max(now,T),Math.max(1,Math.min(9.5,+ch*(1+(hash1(i*31+row.charCodeAt(0)+(n>>4)*17)-.5)*.14*feel)*(mvr?.82:1))),up,i);}}}
+        thHit(key,row,Math.max(now,T),Math.max(1,Math.min(9.5,(ra?(x?6:7.5)+(row==='h'?0:1):+ch)*(1+(hash1(i*31+row.charCodeAt(0)+(n>>4)*17)-.5)*.14*feel)*(mvr?.82:1))),up,i);}}}
+  // cowbells run on their own step clock, so they can go at half, 1.5x, 2x or 4x and still hit the beat
+  if(C.bell&&th.cur&&!th.mute.p&&!(th.mv&&th.mv.id==='drop')){const v=BSPD[getV(NS,'bSpd')]||1,bs=st/v;
+    for(const S of segs)for(let n=Math.max(Math.ceil(S.b0/bs),S===segs[0]?Math.floor(C0.b/bs)-1:-1e9),c=0;c<99;n++,c++){
+      const b=n*bs;if(b<S.b0)continue;if(b>=S.b1)break;const T0=S.T(b)+songLat+ng;if(T0>now+LOOK)break;
+      const ds=Math.floor(b/st+1e-6);if(th.from!=null&&ds<th.from)continue;
+      const P0=PAT[th.pend&&ds>=th.pend.n?th.pend.id:th.cur];let P=P0;if(th.mv&&th.mv.id==='fill'&&ds>=th.mv.n0){const F=(C.fillsBy&&C.fillsBy[P0.bank])||C.fills,q=F[thMod(Math.floor(ds/16)+th.mv.v,F.length)];if(q.e||q.E)P=q;}
+      if(!P.e&&!P.E){if(!(getV(NS,'bOn')||th.bh))continue;P=BRIFF;}
+      const sd=S.T(b+bs)+songLat+ng-T0,T=T0+(v===1&&thMod(n,2)?((P0.sw-50)*Math.min(1.2,feel)+xs)/50*sd:0);if(T<now-(th.grace?.22*sd+.012:.012)||T>now+LOOK)continue;
+      for(const row of ['e','E']){const str=P[row],ch=str&&str[thMod(n,str.length)];if(!ch||ch==='.')continue;
+        const key='B'+v+row+n,old=th.hits.get(key);if(old&&Math.abs(old.T-T)<sd*.6)continue;thHit(key,row,Math.max(now,T),+ch,1,n);}}}
   // held SNARE / HATS rolls: build louder and higher over two bars
   for(const id of ['sr','hr']){const H=th.rl[id];if(!H)continue;const rl=4/(parseInt(String(getV(NS,'roll')).slice(1))||16)/m;
     for(const S of segs)for(let n=Math.max(Math.ceil(S.b0/rl),S===segs[0]?Math.floor(C0.b/rl):-1e9),c=0;c<40;n++,c++){
@@ -3866,12 +3956,21 @@ function thKick(){th.grace=true;thSched();th.grace=false;thCrk();thPaint();} // 
 function thNext(){ // the first 16th a press can take over. Just after a 16th counts as "on" it, so playing slightly late still lands
   const now=ctx.currentTime,c=thClock(now-songLat);return Math.ceil(c.b*4*thMult()-.22);
 }
-function thStart(id){ // start from silence: straight in on the song's current 16th
+// WAIT: a beat picked while the song is paused sits ready, and is let in by the audio engine's first report after Play
+const thArms=()=>lenS&&!playing&&getV(NS,'arm')!=='now'&&getV(NS,'btn')!=='hold';
+function thLaunch(p0){ // p0: where in the song Play was pressed
+  const id=th.arm;th.arm=null;if(!id||!thInit())return;th.cur=th.last=id;th.pend=null;th.free=null;th.lastT=null;th.R0=speed;th.ans=null;
+  const q={bar:16,beat:4}[getV(NS,'in')]||1;th.from=Math.ceil((thB(p0/sr)*4*thMult()-.12)/q)*q; // the first bar line / beat / 16th from there on
+  thKick();dnbDuck();
+}
+function thStart(id){ // start from silence: straight in on the song's current 16th (or the next beat / bar, if beats are set to change there)
+  if(thArms()){th.arm=th.arm===id?null:id;th.last=id;if(ctx)thInit();thPaint();return;}
+  th.arm=null;th.from=null;
   th.cur=th.last=id;th.pend=null;if(!ctx){const go=()=>{if(th.cur===id)thKick();};ensureAudio().then(go).catch(er=>{audioErr=er;});thPaint();return;}
   if(ctx.state==='suspended')ctx.resume();
-  if(!(playing&&lenS)){th.free=null;th.lastT=null;}if(!getV(NS,'follow'))th.R0=speed;if(dn.bus)thAns('k');thKick();
+  if(!(playing&&lenS)){th.free=null;th.lastT=null;}if(!getV(NS,'follow'))th.R0=speed;if(dn.bus)thAns('k');const wq={bar:16,beat:4}[getV(NS,'when')];if(wq&&playing&&lenS&&ctx)th.from=Math.ceil(thNext()/wq)*wq;thKick();
 }
-function thStop(){th.rl={};th.dk=false;thReese(false);th.cur=null;th.pend=null;th.held=[];th.free=null;th.lastT=null;thHush();thCrk();thPaint();dnbDuck();}
+function thStop(){th.arm=null;th.from=null;th.rl={};th.dk=false;thReese(false);th.cur=null;th.pend=null;th.held=[];th.free=null;th.lastT=null;thHush();thCrk();thPaint();dnbDuck();}
 const thAns=row=>{th.ans={n:thNext(),row};};
 function thSwitch(id,when){
   if(!th.cur||!ctx||!th.ready){thStart(id);return;}
@@ -3897,6 +3996,18 @@ function thMove(id,down){ // held buttons: the beat carries on by itself, so one
   th.mv=nb?{id:nb,n0:nb==='drop'||nb==='half'?-1e9:thNext(),v:(th.fv=((th.fv||0)+1)%4),base:null}:null;
   if(nb==='fill')thAns('n');if(nb==='drop')thHush();else thCancel(ctx.currentTime+.002);
   thKick();
+}
+const BSPD={h:.5,x1:1,x15:1.5,x2:2,x4:4},BRIFF={e:'8..8..8...8.....8..8..8...8.8...',E:'.............8................8.'}; // the riff for beats that have no bell of their own
+function thBend(x,tc){th.bx=x;if(th.bs){const t=ctx.currentTime;th.bs.offset.cancelScheduledValues(t);th.bs.offset.setTargetAtTime(x*100,t,tc);}thBellPaint();}
+function thBellPaint(){const U=UI[NS];if(!U||!U.strip)return;const r=getV(NS,'bRange')||12,x=Math.max(-1,Math.min(1,th.bx/r));U.knob.style.left=(50+x*48)+'%';U.knob.classList.toggle('on',th.bh);const a=Math.round(th.bx*10)/10;U.bval.textContent=a?(a>0?'+':'')+a:'BELL PITCH  ◂ slide ▸';
+  U.bs.forEach(b=>b.classList.toggle('sel',b.dataset.v===(getV(NS,'bSpd')||'x1')));}
+function thBellBind(U){
+  let pid=null;const el=U.strip,at=e=>{const r=el.getBoundingClientRect(),R=getV(NS,'bRange')||12;let x=((e.clientX-r.left)/r.width-.5)/.48;if(Math.abs(x)<.035)x=0;return Math.max(-1,Math.min(1,x))*R;};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!=null||e.button>0)return;pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}th.bh=true;thBend(at(e),.006);
+    if(ctx&&!busy()&&thInit())thHit('bell'+ctx.currentTime,'e',ctx.currentTime,8,1,0);else if(ctx)thKick();});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===pid)thBend(at(e),.012);});
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;th.bh=false;thBend(getV(NS,'bStay')?th.bx:0,.04);if(ctx&&th.cur){thCancel(ctx.currentTime+.002);thSched();}};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 function thShift(){BG.shift=(BG.shift+1)%4;sendBeats();for(const D of DRUMS){if(ctx)D.cancel(ctx.currentTime+.002);D.kick();}}
 function thBank(d){const i=C.banks.findIndex(b=>b[1]===getV(NS,'bank'));setV(NS,'bank',C.banks[thMod(i+d,C.banks.length)][1]);}
@@ -3934,12 +4045,13 @@ function thExtra(id,down){
 function thPaint(){
   const U=UI[NS];if(!U)return;const bk=getV(NS,'bank'),kt=getV(NS,'kit'),B=C.beats[bk]||C.beats[C.banks[0][1]];
   if(U.bk!==bk){U.bk=bk;U.pads.forEach((p,i)=>{p.dataset.b=B[i].id;p.children[0].textContent=B[i].l;p.children[1].textContent=B[i].s;});}
-  U.pads.forEach(p=>{const id=p.dataset.b;p.classList.toggle('on',th.cur===id);p.classList.toggle('pend',!!th.pend&&th.pend.id===id);});
-  U.tabs.forEach(b=>{b.classList.toggle('sel',b.dataset.t===bk);b.classList.toggle('live',!!th.cur&&PAT[th.cur].bank===b.dataset.t);});
+  U.pads.forEach(p=>{const id=p.dataset.b;p.classList.toggle('on',th.cur===id);const wt=th.arm===id||th.cur===id&&th.from!=null;p.classList.toggle('on',th.cur===id&&!wt);p.classList.toggle('pend',wt||!!th.pend&&th.pend.id===id);});
+  U.tabs.forEach(b=>{b.classList.toggle('sel',b.dataset.t===bk);b.classList.toggle('live',!!(th.cur||th.arm)&&PAT[th.cur||th.arm].bank===b.dataset.t);});
   U.kits.forEach(b=>b.classList.toggle('sel',b.dataset.t===kt));
-  U.mv.forEach(p=>p.classList.toggle('on',th.mvs.includes(p.dataset.m)||!!th.rl[p.dataset.m]||p.dataset.m==='rz'&&!!th.rz||p.dataset.m==='dk'&&th.dk||th.flash===p.dataset.m));U.stop.classList.toggle('on',false);U.stop.firstChild.textContent=th.cur||th.rz?'STOP':'PLAY';
+  U.mv.forEach(p=>p.classList.toggle('on',th.mvs.includes(p.dataset.m)||!!th.rl[p.dataset.m]||p.dataset.m==='rz'&&!!th.rz||p.dataset.m==='dk'&&th.dk||th.flash===p.dataset.m));U.stop.classList.toggle('on',false);U.stop.children[1].textContent=th.arm?'press play':'beat';U.stop.classList.toggle('pend',!!th.arm);U.stop.firstChild.textContent=th.arm?'READY':th.cur||th.rz?'STOP':'PLAY';
   U.part.forEach(b=>b.classList.toggle('sel',!th.mute[b.dataset.t]));
   for(const [k,b] of Object.entries(U.sw))b.classList.toggle('sel',!!getV(NS,k));
+  if(U.strip){if(!getV(NS,'bStay')&&!th.bh&&th.bx)thBend(0,.04);thBellPaint();}
 }
 function thTick(){ // step lights and tempo, from the animation loop
   const U=UI[NS];if(!U)return;let i=-1,t='';
@@ -3948,14 +4060,16 @@ function thTick(){ // step lights and tempo, from the animation loop
   if(i!==th.led){th.led=i;U.leds.forEach((b,j)=>b.classList.toggle('now',j===i));}
   if(t!==th.shown){th.shown=t;U.bpm.textContent=t;}
 }
-function thToggle(){if(th.cur)thStop();else thStart(th.last||bankNow()[0].id);dnbDuck();}
+function thToggle(){if(th.arm){th.arm=null;thPaint();return;}if(th.cur||th.rz)thStop();else thStart(th.last||bankNow()[0].id);dnbDuck();}
 function thBuild(mb){
   const key=k=>k?`<em>${k}</em>`:'',mv=id=>{const M=[...TH_MOVES,...TH_XMOVES].find(m=>m[0]===id);return `<div class="pad mv" data-m="${id}"><span>${M[1]}</span><small>${M[2]==='roll'?'roll':'hold'}</small>${key(M[3])}</div>`;},bt=i=>`<div class="pad bt"><span></span><small></small>${key(TH_NUM[i])}</div>`;
   mb.innerHTML=`<div class="th ${NS}"><div class="thtop"><div class="thleds">${'<b></b>'.repeat(16)}</div><span class="thbpm"></span></div>
     <div class="thtabs" style="--n:${C.banks.length}" data-g="bank" title="Beats (← → keys)">${C.banks.map(([l,t])=>`<button data-t="${t}">${l}</button>`).join('')}</div>
-    <div class="thkits" data-g="kit" title="Drum sound (↑ ↓ keys)">${C.kits.map(k=>`<button data-t="${k.id}" class="${k.d?'dirty':''}">${k.l}</button>`).join('')}</div>
+    <div class="thkits" style="--k:${Math.ceil(C.kits.length/2)>4?C.kits.length/2:C.kits.length}" data-g="kit" title="Drum sound (↑ ↓ keys)">${C.kits.map(k=>`<button data-t="${k.id}" class="${k.d?'dirty':''}">${k.l}</button>`).join('')}</div>
     <div class="thgrid">${mv('r32')+mv('half')+mv('chop')+mv('r16')+bt(0)+bt(1)+bt(2)+mv('r8')+bt(3)+bt(4)+bt(5)}<div class="pad mv stop"><span>STOP</span><small>beat</small>${key('Enter')}</div>${bt(6)+bt(7)+bt(8)+mv('fill')+mv('drop')}</div>
     ${C.extra?`<div class="thx">${mv('rev')+mv('tri')+C.extra.map(([i,l,t])=>`<div class="pad mv" data-m="${i}"><span>${l}</span><small>${t}</small></div>`).join('')}</div>`:''}
+    ${C.bell?`<div class="thbell"><button data-s="bOn" title="Add a cowbell riff to beats that don't have one">BELL</button><div class="thstrip" title="Slide left / right to bend the cowbells"><i></i><b></b><span></span></div><button data-s="bStay" title="On: the bend stays where you let go. Off: it springs back">STAY</button></div>
+    <div class="thbsp"><span>BELL SPEED</span>${[['½×','h'],['1×','x1'],['1.5×','x15'],['2×','x2'],['4×','x4']].map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('')}</div>`:''}
     <div class="thopt"><span>${[['KICK','k'],['SNARE','s'],['HATS','h'],...(C.crk?[['PERC','p']]:[])].map(([l,t])=>`<button data-p="${t}" data-t="${t}" title="Turn the ${l.toLowerCase()} on or off">${l}</button>`).join('')}${C.crk?'<button data-s="crk" title="Vinyl crackle">CRACKLE</button>':''}</span><span><button data-s="follow" title="On: drums speed up and slow down with the song. Off: drums hold their own tempo">FOLLOW SPEED</button><button data-s="duck" title="Turn the song's own drums down while a beat plays">DUCK SONG</button><button data-one="1" title="If the snare lands on the wrong beat, tap to move the drums over by one beat">BEAT 1 ▸</button></span></div></div>`;
   const q=s=>[...mb.querySelectorAll(s)],U=UI[NS]={root:mb.firstElementChild,pads:q('.bt'),tabs:q('.thtabs button'),kits:q('.thkits button'),mv:q('.pad[data-m]'),stop:mb.querySelector('.stop'),part:q('[data-p]'),sw:Object.fromEntries(q('[data-s]').map(b=>[b.dataset.s,b])),leds:q('.thleds b'),bpm:mb.querySelector('.thbpm')};th.led=-2;th.shown='';
   // everything answers on touch-down, not on release
@@ -3963,15 +4077,16 @@ function thBuild(mb){
     const end=e=>{if(e.pointerId!==pid)return;pid=null;if(up)up();};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('contextmenu',e=>e.preventDefault());};
   U.pads.forEach(p=>{let id;press(p,()=>{id=p.dataset.b;thPress(id,true);},()=>thPress(id,false));});
   U.mv.forEach(p=>{const m=p.dataset.m,f=C.extra&&C.extra.some(x=>x[0]===m)?thExtra:thMove;press(p,()=>f(m,true),()=>f(m,false));});U.root.addEventListener('pointerdown',()=>{npLast=self;npSync();},true);press(U.stop,thToggle);
+  if(C.bell){U.strip=mb.querySelector('.thstrip');U.knob=U.strip.querySelector('b');U.bval=U.strip.querySelector('span');U.bs=q('.thbsp button');U.bs.forEach(b=>press(b,()=>setV(NS,'bSpd',b.dataset.v)));thBellBind(U);}
   U.tabs.forEach(b=>press(b,()=>setV(NS,'bank',b.dataset.t)));U.kits.forEach(b=>press(b,()=>{thWarm(b.dataset.t);setV(NS,'kit',b.dataset.t);}));setTimeout(()=>thWarm(getV(NS,'kit')),400);
   U.part.forEach(b=>press(b,()=>{const t=b.dataset.t;th.mute[t]=!th.mute[t];if(ctx)thCancel(ctx.currentTime+.002);thKick();}));
   for(const [k,b] of Object.entries(U.sw))press(b,()=>setV(NS,k,!getV(NS,k)));press(mb.querySelector('[data-one]'),thShift);
   thPaint();npSync();
 }
-const self={ns:NS,C,th,press:thPress,move:thMove,toggle:thToggle,bank:thBank,kitStep:thKitStep,bankNow,kick:thKick,cancel:thCancel,stop:thStop,start:thStart,apply:thApply,paint:thPaint,tick:thTick,build:thBuild,duckOn:thDuck,mult:thMult};
+const self={ns:NS,C,th,press:thPress,move:thMove,toggle:thToggle,bank:thBank,kitStep:thKitStep,bankNow,kick:thKick,cancel:thCancel,stop:thStop,start:thStart,apply:thApply,launch:thLaunch,paint:thPaint,tick:thTick,build:thBuild,duckOn:thDuck,mult:thMult};
 DRUMS.push(self);return self;
 }
-const TRIP=makeDrums({ns:'trip',banks:TH_BANKS,beats:TH_BEATS,fills:TH_FILLS,kits:TH_KITS,dk:5,tgt:90,out:.62,crk:true});
+const TRIP=makeDrums({ns:'trip',banks:TH_BANKS,beats:TH_BEATS,fills:TH_FILLS,kits:TH_KITS,bell:true,dk:6,fillsBy:{m1:TH_MFILLS,m2:TH_MFILLS},tgt:90,out:.62,crk:true});
 const DNB=makeDrums({ns:'dnb',banks:DNB_BANKS,beats:DNB_BEATS,fills:DNB_FILLS,kits:DNB_KITS,dk:1,tgt:162,out:.5,ps:true,
   extra:[['sr','SNARE','roll'],['hr','HATS','roll'],['rz','REESE','on / off'],['sub','SUB','drop'],['dk','DUCK','song drums, hold']]});
 /* --- number pad: works with Num Lock on or off, and plays whichever drum module was touched last --- */
@@ -3997,6 +4112,8 @@ SPEC.trip=[
   {h:'TRIP HOP DRUMS',c:'#d9a066'},
   {k:'lvl',l:'Volume',min:0,max:150,v:90,f:pct},
   {k:'follow',l:'Follow song speed changes',toggle:1,v:true},
+  {k:'arm',l:'Beat picked while paused',chips:[['Waits for the song','wait'],['Plays now','now']],v:'wait'},
+  {k:'in',l:'Then it comes in on',chips:[['Next beat','beat'],['Next bar','bar'],['Next 16th','now']],v:'beat'},
   {k:'when',l:'Beats change',chips:[['Right away','now'],['Next beat','beat'],['Next bar','bar']],v:'now'},
   {k:'btn',l:'Beat buttons',chips:[['Stay on','stay'],['Only while held','hold']],v:'stay'},
   {k:'rate',l:'Beat rate',chips:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']],v:'a'},
@@ -4006,6 +4123,7 @@ SPEC.trip=[
   {k:'room',l:'Reverb',min:0,max:100,v:8,f:pct},
   {k:'crk',l:'Vinyl crackle',toggle:1,v:false},
   {k:'crkL',l:'Crackle volume',min:0,max:100,v:35,f:pct},
+  {k:'bRange',l:'Cowbell slide range',min:2,max:24,v:12,f:v=>'±'+v+' st'},
   {k:'duck',l:'Duck the song’s drums',toggle:1,v:false},
   {k:'dkLvl',l:'Duck strength',chips:[['Light','l'],['Med','m'],['Full','f']],v:'m'},
   {k:'nudge',l:'Nudge earlier / later',min:-80,max:80,v:0,f:v=>(v>0?'+':'')+v+' ms'},
@@ -4018,6 +4136,8 @@ SPEC.dnb=[
   {h:'PS DRUM & BASS',c:'#7aa2ff'},
   {k:'lvl',l:'Volume',min:0,max:150,v:90,f:pct},
   {k:'follow',l:'Follow song speed changes',toggle:1,v:true},
+  {k:'arm',l:'Beat picked while paused',chips:[['Waits for the song','wait'],['Plays now','now']],v:'wait'},
+  {k:'in',l:'Then it comes in on',chips:[['Next beat','beat'],['Next bar','bar'],['Next 16th','now']],v:'beat'},
   {k:'when',l:'Beats change',chips:[['Right away','now'],['Next beat','beat'],['Next bar','bar']],v:'now'},
   {k:'btn',l:'Beat buttons',chips:[['Stay on','stay'],['Only while held','hold']],v:'stay'},
   {k:'rate',l:'Beat rate',chips:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']],v:'a'},
@@ -4063,7 +4183,7 @@ const MODS={
         S.held=S.held.filter(d=>d!==cur);S.held.push(cur); // fingers down, tracked even when locked
         if(S.latch)setStut(S.active===cur?0:cur);
         else setStut(cur);
-        if(fx.stut.active===cur)stutSlide(0,p);
+        if(fx.stut.active===cur&&!S.latch)stutSlide(0,p);
       });
       p.addEventListener('pointermove',e=>{
         if(e.pointerId!==pid)return;
@@ -4483,7 +4603,7 @@ const MENUS={
   xy:[{k:'ax',l:'X',opts:AXOPTS},{k:'ay',l:'Y',opts:AXOPTS}],
   xy2:[{k:'ax',l:'X',opts:AXOPTS},{k:'ay',l:'Y',opts:AXOPTS}],
   pd:[{k:'pRate',l:'Rate',opts:[['1/8',.5],['1/4',1],['1/2',2]]},{k:'pDepth',l:'Depth',opts:[40,60,80,100].map(v=>[v+'%',v])},{k:'dLow',l:'Duck',opts:[['Light',120],['Med',220],['Heavy',380]]}],
-  stut:[{k:'dir',l:'Direction',opts:[['Forward','f'],['Reverse','r'],['Ping-pong','p']]},{k:'range',l:'Range',opts:[3,5,7,12,24].map(v=>['±'+v,v])}],
+  stut:[{k:'up',l:'Slide up',opts:Object.entries(STSL).map(([k,o])=>[o[0],k])},{k:'down',l:'Slide down',opts:Object.entries(STSL).map(([k,o])=>[o[0],k])},{k:'dir',l:'Direction',opts:[['Forward','f'],['Reverse','r'],['Ping-pong','p']]},{k:'range',l:'Pitch range',opts:[3,5,7,12,24].map(v=>['±'+v,v])}],
   tape:[{k:'len',l:'Length',opts:[['½ beat',.5],['1 beat',1],['2 beats',2],['4 beats',4]]},{k:'spin',l:'Spin',opts:[['On',true],['Off',false]]}],
   viewer:[{k:'vfx',l:'Effects',opts:[['Both pads','both'],['Pad A only','xy'],['Pad B only','xy2'],['None (clean)','none']]},{k:'vfit',l:'View',opts:[['Fit whole frame','contain'],['Fill window','cover']]},{k:'vcrt',l:'Screen',opts:[['Clean','off'],['Old TV (subtle)','soft'],['Old TV (strong)','hard']]},{k:'vrad',l:'Radiation',opts:[['Off',0],['Trace',25],['Hot',55],['Meltdown',100]]},{k:'vrot',l:'Rotate',opts:[['0°',0],['90° ↻',90],['180°',180],['270° ↻',270]]},{k:'vscope',l:'Scope',opts:[['Off','none'],['Pad A','xy'],['Pad B','xy2'],['Both pads','both']]},{k:'vgrid',l:'Grid',opts:[['On','on'],['Off','off']]},{k:'vlyr',l:'Lyrics',opts:[['Off','off'],['Scrolling','scroll'],['One line','line']]},{k:'vlyrT',l:'Lyric timing',opts:[['Earlier 1s',1],['Earlier ½s',.5],['On time',0],['Later ½s',-.5],['Later 1s',-1]]}],
   angelM:[{k:'anPlay',l:'Plays',opts:[['Voices + harp','both'],['Voices only','voices'],['Harp only','harp']]},{k:'anType',l:'Voice',opts:[['Choir','choir'],['Glass','glass'],['Warm pad','pad'],['Organ','organ'],['Robot','robot'],['Breathy','breath']]},{k:'anHarm',l:'Harmony',opts:[['Unison','u'],['Fifths','f'],['Triad','t'],['Seventh','s'],['Cluster','c'],['Melody + choir','m']]},{k:'anVert',l:'Up/down',opts:[['Volume swell','swell'],['Vowel','vowel']]}],
@@ -4492,8 +4612,8 @@ const MENUS={
   pitch:[{k:'set',l:'Pads',opts:[['Classic','classic'],['Chromatic ±6','chrom'],['Chromatic up','chromup'],['Chromatic down','chromdn'],['Minor','minor'],['Major','major'],['4ths + 5ths','fifths'],['Wide','wide']]},{k:'mode',l:'Mode',opts:[['Speed','s'],['Keep tempo','k'],['Keep pitch','t']]},{k:'glide',l:'Glide',opts:[0,60,120,250,500,800].map(v=>[v+'ms',v])}]
 };
 MENUS.rt=MENUS.tape;
-MENUS.trip=[{k:'when',l:'Change',opts:[['Right away','now'],['Next beat','beat'],['Next bar','bar']]},{k:'btn',l:'Buttons',opts:[['Stay on','stay'],['Only while held','hold']]},{k:'rate',l:'Rate',opts:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']]},{k:'dirt',l:'Dirt',opts:[['None',0],['A little',20],['Some',45],['Filthy',80]]}];
-MENUS.dnb=[{k:'when',l:'Change',opts:[['Right away','now'],['Next beat','beat'],['Next bar','bar']]},{k:'btn',l:'Buttons',opts:[['Stay on','stay'],['Only while held','hold']]},{k:'rate',l:'Rate',opts:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']]},{k:'roll',l:'Roll',opts:[['1/8','r8'],['1/12','r12'],['1/16','r16'],['1/24','r24'],['1/32','r32']]},{k:'dirt',l:'Dirt',opts:[['None',0],['A little',20],['Some',45],['Filthy',80]]}]; // the merged module reuses Tape Stop's menu
+MENUS.trip=[{k:'in',l:'Comes in',opts:[['Next beat','beat'],['Next bar','bar'],['Next 16th','now']]},{k:'arm',l:'Paused',opts:[['Wait for song','wait'],['Play now','now']]},{k:'when',l:'Change',opts:[['Right away','now'],['Next beat','beat'],['Next bar','bar']]},{k:'btn',l:'Buttons',opts:[['Stay on','stay'],['Only while held','hold']]},{k:'rate',l:'Rate',opts:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']]},{k:'dirt',l:'Dirt',opts:[['None',0],['A little',20],['Some',45],['Filthy',80]]}];
+MENUS.dnb=[{k:'in',l:'Comes in',opts:[['Next beat','beat'],['Next bar','bar'],['Next 16th','now']]},{k:'arm',l:'Paused',opts:[['Wait for song','wait'],['Play now','now']]},{k:'when',l:'Change',opts:[['Right away','now'],['Next beat','beat'],['Next bar','bar']]},{k:'btn',l:'Buttons',opts:[['Stay on','stay'],['Only while held','hold']]},{k:'rate',l:'Rate',opts:[['Auto','a'],['½×','h'],['1×','x1'],['2×','x2']]},{k:'roll',l:'Roll',opts:[['1/8','r8'],['1/12','r12'],['1/16','r16'],['1/24','r24'],['1/32','r32']]},{k:'dirt',l:'Dirt',opts:[['None',0],['A little',20],['Some',45],['Filthy',80]]}]; // the merged module reuses Tape Stop's menu
 const mpop=document.createElement('div');mpop.id='mpop';document.body.appendChild(mpop);
 let mpopBtn=null;
 function refreshMenus(){
@@ -4539,7 +4659,7 @@ const HN={1:'S',2:'M',3:'L'};
 const ro=new ResizeObserver(es=>es.forEach(e=>{const r=e.contentRect;e.target.classList.toggle('tall',r.height>r.width*.9);e.target.classList.toggle('narrow',r.width<300);e.target.classList.toggle('tiny',r.width<140);e.target.classList.toggle('short',r.height<175);}));
 let slotEls=[];
 // rows a module takes: the trip hop drums have more buttons, so they never get squeezed under 4 rows (5 on a phone, where fingers need bigger pads)
-const rowsOf=e=>e.id==='trip'?Math.max(innerWidth<=520?5:4,e.h+1):e.id==='dnb'?Math.max(5,e.h+2):e.h;
+const rowsOf=e=>e.id==='trip'?Math.max(innerWidth<=520?6:5,e.h+2):e.id==='dnb'?Math.max(5,e.h+2):e.h;
 
 function buildLayout(){
   allOff();closePanel();

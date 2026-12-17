@@ -367,6 +367,15 @@ removed. `onPage(id)` = module in the layout.
   Funky, Funky Penguin, Tighten Up, Meterman, Runnin. The rest are style beats.
 - **Kits** `TH_KITS` + `thMake()` (also sent to a Worker as text, so it must
   stay self-contained). ~75 ms per sound: never build them during a press.
+- **Waiting for the song**: `th.arm` = beat picked while paused. `togglePlay`
+  sets `playP0` (where Play was pressed) and clears the stale `posCt`; the
+  engine's first position report calls `D.launch(p0)`, which sets `th.from`
+  (the first 16th allowed to sound). The drum duck's 32 ms song delay is what
+  gives time to hit a beat right at the start.
+- **Repeats** in patterns: `u` 2 hits in a 16th, `t` 3 in one, `v` triplet over
+  two, `w` 4 over two (`TH_RAT`).
+- **Cowbells** (`C.bell`, rows `e`/`E`) have their own step loop in `thSched`
+  (speed `bSpd`) and all follow `th.bs` (ConstantSource, cents) for the slide.
 - **Keys** (capture-phase listener, uses `e.code`, so Num Lock doesn't matter):
   1-9 beats, 0 fill, . drop, + 1/8, - 1/16, / half time, * chop, Enter
   stop/start, left/right bank, up/down kit. Only while the module is on screen.
@@ -376,6 +385,15 @@ removed. `onPage(id)` = module in the layout.
   drifting song <=7 ms, through speed changes, seek and loop.
 
 ---
+
+## 8c. Stutter slide (`STSL`)
+
+`stutSlide(v,pad)` (v -1..1) looks up `stut.up` / `stut.down` in `STSL`. An
+entry returns any of `{st, lp, hp, x, fx, t}`: pitch, filters, engine settings,
+shared effects (merged into `eff` in `pushFX` via `ST.fx`), pad text. `x` goes
+to the worklet as `stfx` -> `this.sx` `{gate,mul,climb,fade,move,pan}`. The
+stutter keeps `base` (pad's length), `div` (= base/mul) and `mv` (slice shift).
+To add an action, add one `STSL` line; menus and settings pick it up.
 
 ## 9. Windows, taskbar, rainbow, waveform UI
 

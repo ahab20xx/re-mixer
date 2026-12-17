@@ -16,7 +16,26 @@ hard, and that has cost real time on this project.
 
 ---
 
-## Latest change (2026-12-17, second build): one beat clock for everything
+## Latest change (2026-12-17, fourth build): choose what Stutter's slide does
+
+- Pads work as before. "Slide up" and "Slide down" menus each pick one of 20
+  actions (faster repeats, choppier, climb, fall, fade, move slice, bounce,
+  filters, echo, crush, pitch...). Defaults: up = faster, down = choppier. The
+  old behaviour was pitch AND a filter together; still there as "(old)".
+
+## Third build the same day: wait for the song, Memphis, cowbell strip
+
+- Both drum modules: a beat picked while the song is paused waits (striped pad,
+  PLAY button says READY) and comes in when Play is pressed. Menus: "Comes in"
+  next beat / next bar / next 16th, "Paused" wait for song / play now.
+- Trip Hop Drums: MEMPHIS 1 and 2 (18 beats), kits TRUNK and 808 TAPE, real
+  808 cowbell sound, triplet / 32nd hat and snare repeats.
+- Cowbell strip: slide for pitch, STAY keeps it, BELL adds a riff to any beat,
+  BELL SPEED 1/2 to 4x (always locked to the beat).
+- Pages once failed to rebuild after a push (1e5bc19). After every push, check
+  the build date on the live site.
+
+## Second build the same day: one beat clock for everything
 
 - Stutter, Gater, Pump, Acid, Angel harp/chords, Aqua bubbles/reel, the beat
   lights, snap-to-beat and crossfade bar lines all use the measured beat map
