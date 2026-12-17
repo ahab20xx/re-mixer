@@ -318,19 +318,14 @@ removed. `onPage(id)` = module in the layout.
 
 ---
 
-## 8. PS DRUM & BASS module (`dnb`)
+## 8. Drum modules (`dnb`, `trip`) and the shared drum duck
 
-- All sounds synthesized (no sample files): `dnbRender()` builds kick,
-  snare, hats, open hat, ride at 22 kHz / 10-bit ("PS1"), Clean or Crunchy.
-  PS1-style room reverb (convolver). Reese bass, sub drop.
-- State `dn={down,on,held,brk,brk0,…}`. Breaks `DNB_PAT` A/B/C/D (2-bar,
-  one char per 16th: x hit, g ghost). Pads `DNB_PADS` (8 + full-width
-  **DUCK**). Rolls SNARE/HATS with speed from setting or finger slide.
-- Scheduler `dnbSched()` (25 ms timer, 70 ms look-ahead) on the **timeline**
-  (`dnbBase`, `dnbR`, origin `dnbO()` = grid offset + `barOff` beats so the
-  breaks' snares land with the song's snares on 2 and 4), plus `songLat`.
-- Slide up/down on a held break = chop levels (`DNB_CHOP`: CHOP edit, 1/8,
-  1/16, 1/32 stutter / half-time, reverse, triplet); slide sideways = swap.
+- Both are instances of one engine: `makeDrums({ns,banks,beats,fills,kits,
+  tgt,out,extra,...})` -> `DNB`, `TRIP` (also in the `DRUMS` list). State is in
+  `D.th`, settings in `cfg.dnb` / `cfg.trip`. Fix a drum bug once, both get it.
+- DNB extras (`thExtra`): held SNARE / HATS rolls, REESE on/off, SUB, DUCK.
+- DNB kits with `old:[rate,bits,smooth]` are the original sounds.
+- Number pad goes to the drum module touched last (`npNow()`).
 - **Drum duck** (top row DUCK Light/Med/Full + AUTO; DUCK pad hold/lock):
   worklet STFT 1024 pt, 75 % overlap, L/R packed in one complex FFT,
   harmonic/percussive mask (time level = running mean of log magnitude over
@@ -340,14 +335,8 @@ removed. `onPage(id)` = module in the layout.
   chord −0.5 dB; ~6 % CPU on the test machine. `dnbDuck()` sends state
   every 300 ms. It cannot fully remove drums from a finished mix — nothing
   can.
-- Settings: `rate` (`a|h|x1|x2`, in the menu bar now), `roll` (`r8…r32`),
-  `snd` (`clean|ps|crunch`), `lvl`, `swing`, `room`, `start`, `cdist`,
-  `dkLvl` (`l|m|f`), `duck` (auto). **Values are text on purpose** — see
-  traps.
 
----
-
-## 8b. TRIP HOP DRUMS module (`trip`) and the beat map
+## 8b. The drum engine in detail, and the beat map (used by EVERY module)
 
 - **Beat map**: `beatEnv(buf)` (onset envelopes, sliced on the main thread) ->
   `beatFit(E,tempo)` (pure maths, run in a Worker via `beatMap()`; must stay
@@ -356,6 +345,16 @@ removed. `onPage(id)` = module in the layout.
   live bands a smoothed dynamic-programming beat track. Arrives ~1 s after the
   song loads; until then, or if the BPM is set by hand, the plain grid is used
   (`thGrid()` decides). `thB(sec)` / `thS(beat)` convert between time and beats.
+- **Who uses it**: `decodeSong` waits for the map (max 9 s) and replaces the
+  first BPM guess. `BG.map` / `BG.shift` (BEAT 1 button) hold it; beat 0, 4, 8…
+  are bar starts. `sendBeats()` (from `sendGrid()`) gives the engine `{T,b0}`:
+  it sets `this.spb` / `this.off` per beat in `local()`, with `beatAt`,
+  `posOf`, `grid(p,div)`. (`this.seg` is an OLD loop field: don't reuse it.)
+  Main-thread note schedulers use `beatBase()` + `flatB()` / `realB()`, which
+  straighten song time onto an even grid. Visuals use `thB(heardPos()/sr)`.
+  Never write `(pos-offSec*sr)/step` again: it ignores the map.
+- **Switch**: `tempo.lock` = `track` / `fixed`. A hand-set BPM also turns the
+  map off until Redetect.
 - **Clock** `thClock()`: rides the song; runs free when paused, or when FOLLOW
   is off and the song's speed differs from `th.R0`. Relocks when it returns.
 - **Scheduler** `thSched()` (25 ms timer, 160 ms look-ahead) keeps no cursor:

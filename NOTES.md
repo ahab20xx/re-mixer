@@ -16,7 +16,20 @@ hard, and that has cost real time on this project.
 
 ---
 
-## Latest change (2026-12-17): TRIP HOP DRUMS module (`trip`) + song beat map
+## Latest change (2026-12-17, second build): one beat clock for everything
+
+- Stutter, Gater, Pump, Acid, Angel harp/chords, Aqua bubbles/reel, the beat
+  lights, snap-to-beat and crossfade bar lines all use the measured beat map
+  now. On a drifting test song: pump 208 ms -> 3 ms typical error, stutter
+  20-250 ms -> 3 ms. The detected BPM is replaced by the whole-song average.
+- PS DRUM & BASS rebuilt on the trip hop drum engine (`makeDrums`): beats stay
+  on, no sliding, 27 beats, 5 kits (Clean / PS1 / Crunchy are the original
+  sounds), REVERSE and TRIPLET as buttons. Its lock button is gone.
+- Ride cymbal rebuilt in every kit: it sounded like a church bell.
+- BEAT 1 button now moves beat 1 for every module. Tempo settings has
+  "Beat effects follow: the song's real beats / one fixed BPM".
+
+## Earlier the same day: TRIP HOP DRUMS module (`trip`) + song beat map
 
 - New module with 54 beats in 6 banks of 9, 10 synthesized kits, held moves
   (fill, half time, chop, rolls, drop) and number-pad control. No sliding on
@@ -24,8 +37,7 @@ hard, and that has cost real time on this project.
   mouse can play fills over it. Details in `AI_HANDOFF.md` section 8b.
 - The old fixed BPM grid was measured on 6 real songs: typical beat error
   73-146 ms on 5 of them (live bands drift; one BPM was detected wrong). The
-  new module uses a beat map instead. The OTHER modules (stutter, drum & bass,
-  pump, acid) still use the old grid.
+  new module uses a beat map instead.
 - Also documents: the PC copy had lyrics / viewer buttons / melody changes
   (build 2026-12-14) that were never pushed before this one.
 
