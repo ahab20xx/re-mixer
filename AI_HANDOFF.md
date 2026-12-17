@@ -288,6 +288,7 @@ a headless test — only on the real phone.
 | `acidM` | ACID 303 |
 | `angelM` | ANGEL VOICES |
 | `dnb` | PS DRUM & BASS |
+| `trip` | TRIP HOP DRUMS |
 | `gate` | GATER |
 
 ### Settings
@@ -343,6 +344,37 @@ removed. `onPage(id)` = module in the layout.
   `snd` (`clean|ps|crunch`), `lvl`, `swing`, `room`, `start`, `cdist`,
   `dkLvl` (`l|m|f`), `duck` (auto). **Values are text on purpose** — see
   traps.
+
+---
+
+## 8b. TRIP HOP DRUMS module (`trip`) and the beat map
+
+- **Beat map**: `beatEnv(buf)` (onset envelopes, sliced on the main thread) ->
+  `beatFit(E,tempo)` (pure maths, run in a Worker via `beatMap()`; must stay
+  self-contained because it is sent as text). Returns `{t:[beat seconds],bar,
+  steady}`. Programmed songs (phase agreement `coh>.6`) get one straight grid,
+  live bands a smoothed dynamic-programming beat track. Arrives ~1 s after the
+  song loads; until then, or if the BPM is set by hand, the plain grid is used
+  (`thGrid()` decides). `thB(sec)` / `thS(beat)` convert between time and beats.
+- **Clock** `thClock()`: rides the song; runs free when paused, or when FOLLOW
+  is off and the song's speed differs from `th.R0`. Relocks when it returns.
+- **Scheduler** `thSched()` (25 ms timer, 160 ms look-ahead) keeps no cursor:
+  each pass works out every hit in the window and skips ones already in
+  `th.hits`. `thCancel(t)` takes back hits that haven't sounded; any press or
+  speed change cancels and re-plans immediately (`thKick()`). Loop wrap handled.
+- **Beats** `TH_BEATS` (digits = velocity 1-9, <=3 ghost; `sw` swing; `ly`
+  lay-back in 16ths). Checked against published transcriptions: Funky Drummer,
+  Impeach, Amen, Levee, Apache, Cold Sweat, Soul Pride, Mardi Gras, God Made Me
+  Funky, Funky Penguin, Tighten Up, Meterman, Runnin. The rest are style beats.
+- **Kits** `TH_KITS` + `thMake()` (also sent to a Worker as text, so it must
+  stay self-contained). ~75 ms per sound: never build them during a press.
+- **Keys** (capture-phase listener, uses `e.code`, so Num Lock doesn't matter):
+  1-9 beats, 0 fill, . drop, + 1/8, - 1/16, / half time, * chop, Enter
+  stop/start, left/right bank, up/down kit. Only while the module is on screen.
+- `rowsOf(e)` gives this module at least 4 grid rows (5 on phones).
+- The drum duck (`dk`) is shared: DUCK SONG uses `trip.dkLvl`.
+- Tests: drums vs known beat times in headless Chrome, steady song <=0.3 ms,
+  drifting song <=7 ms, through speed changes, seek and loop.
 
 ---
 

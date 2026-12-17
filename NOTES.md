@@ -16,6 +16,21 @@ hard, and that has cost real time on this project.
 
 ---
 
+## Latest change (2026-12-17): TRIP HOP DRUMS module (`trip`) + song beat map
+
+- New module with 54 beats in 6 banks of 9, 10 synthesized kits, held moves
+  (fill, half time, chop, rolls, drop) and number-pad control. No sliding on
+  pads: every function is its own button. A beat stays on by itself, so one
+  mouse can play fills over it. Details in `AI_HANDOFF.md` section 8b.
+- The old fixed BPM grid was measured on 6 real songs: typical beat error
+  73-146 ms on 5 of them (live bands drift; one BPM was detected wrong). The
+  new module uses a beat map instead. The OTHER modules (stutter, drum & bass,
+  pump, acid) still use the old grid.
+- Also documents: the PC copy had lyrics / viewer buttons / melody changes
+  (build 2026-12-14) that were never pushed before this one.
+
+---
+
 ## Read this first
 
 The owner is not a programmer. Explain in plain language, say what you
