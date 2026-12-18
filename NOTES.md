@@ -16,6 +16,10 @@ hard, and that has cost real time on this project.
 
 ---
 
+## 2026-12-18 04:39 UTC — WOO YEAH module + cowbell riff choices
+- New module `woo` (WOO YEAH), modelled on the analog "Yeah Woo machine": YEAH / WOO pads (Lyn Collins "Think" shouts, cut from the owner's clean loop, embedded as base64 mp3; leading/trailing mp3 silence trimmed at decode so hits aren't late), 9-LED level meter (shows knob position when quiet), switches REVERSE / CRUNCH (small-speaker band + stepped drive) / RANDOM (random pitch ±5, sometimes reversed, random start, random pan) / MUSICAL (knob moves in steps of the song's scale and lands on its notes; follows `songPitchR`), PITCH knob ±12 (drag, wheel, − +, double-tap = 0), SNAP OFF / 1/4 / 1/8 / 1/16 (uses `thB`/`thS` beat map; a hit <35 ms late plays at once). Keys Y / W. Settings in `remixer.woo`. Code: `WY`, `wyInit`, `wyHit`, `wyBuild`. Added to layouts once (`remixer.wooAdded`).
+- Trip hop: BELL BEAT row (`BRIFFS`, setting `trip.bPat`): OWN, CLASSIC, 3-3-2, FOUR, GALLOP, CLAVE, PHONK, SAMBA, SPARSE, TRIPLETS. A chosen riff replaces the beat's own bells while BELL is on; picking one turns BELL on. Tested: bell hit counts per 2 bars match each pattern.
+
 ## Latest change (2026-12-17, fourth build): choose what Stutter's slide does
 
 - Pads work as before. "Slide up" and "Slide down" menus each pick one of 20
