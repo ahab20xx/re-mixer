@@ -16,6 +16,10 @@ hard, and that has cost real time on this project.
 
 ---
 
+## 2026-12-18 05:02 UTC — WOO YEAH plays the break
+- One bar of the "Think" break (113.03 BPM, cut at the kick, 2.12335 s; Opus base64 `WY_BAR`) in 16 slices. PLAY BEAT loops a preset (`WY_PRE`, 32 steps of slice numbers, '.' = let the last slice ring): ORIGINAL, HALF TIME, BOOM BAP, CHOP SHOP, BREAKBEAT, FLIP, STUTTER, HIP HOP, TRAP HATS, BOUNCE, SPARSE, RANDOM. SHOUTS IN LOOP off (default) swaps the vocal slices (Woo 14,15,0,1 / Yeah 6,7,8) for drums-only ones (`WY_SUB`). BEAT level 35/55/75/100 %. Key B = beat on/off.
+- Timing: while the song plays, `wyClock` uses the engine stamp (posS at posCt) + `thS` beat map + `songLat`, the same as the drum modules; tested hits land exactly on the beat map (constant = songLat). Paused / no song: free at song BPM × speed, or 113 BPM.
+
 ## 2026-12-18 04:39 UTC — WOO YEAH module + cowbell riff choices
 - New module `woo` (WOO YEAH), modelled on the analog "Yeah Woo machine": YEAH / WOO pads (Lyn Collins "Think" shouts, cut from the owner's clean loop, embedded as base64 mp3; leading/trailing mp3 silence trimmed at decode so hits aren't late), 9-LED level meter (shows knob position when quiet), switches REVERSE / CRUNCH (small-speaker band + stepped drive) / RANDOM (random pitch ±5, sometimes reversed, random start, random pan) / MUSICAL (knob moves in steps of the song's scale and lands on its notes; follows `songPitchR`), PITCH knob ±12 (drag, wheel, − +, double-tap = 0), SNAP OFF / 1/4 / 1/8 / 1/16 (uses `thB`/`thS` beat map; a hit <35 ms late plays at once). Keys Y / W. Settings in `remixer.woo`. Code: `WY`, `wyInit`, `wyHit`, `wyBuild`. Added to layouts once (`remixer.wooAdded`).
 - Trip hop: BELL BEAT row (`BRIFFS`, setting `trip.bPat`): OWN, CLASSIC, 3-3-2, FOUR, GALLOP, CLAVE, PHONK, SAMBA, SPARSE, TRIPLETS. A chosen riff replaces the beat's own bells while BELL is on; picking one turns BELL on. Tested: bell hit counts per 2 bars match each pattern.
